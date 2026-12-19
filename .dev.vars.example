@@ -1,0 +1,3 @@
+# 本機開發用：複製成 .dev.vars（此檔不會上傳到 GitHub、也不會部署）
+DEV_MODE=1
+DEV_USER=albert.hsiao@idozone.com.tw

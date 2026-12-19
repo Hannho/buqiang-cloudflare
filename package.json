@@ -1,0 +1,19 @@
+{
+  "name": "buqiang-cloudflare",
+  "version": "1.7.0",
+  "description": "補強證據審閱台（Cloudflare Workers + D1 版）",
+  "scripts": {
+    "dev": "wrangler dev --port 8790",
+    "deploy": "wrangler deploy",
+    "db:migrate": "wrangler d1 migrations apply buqiang --remote",
+    "db:migrate:local": "wrangler d1 migrations apply buqiang --local"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.0"
+  },
+  "dependencies": {
+    "jose": "^6.3.1"
+  },
+  "private": true,
+  "type": "module"
+}

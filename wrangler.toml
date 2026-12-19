@@ -1,0 +1,33 @@
+# 補強證據審閱台 Cloudflare Workers 設定
+name = "buqiang"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = false          # 不開 *.workers.dev 網址，只用自訂網域（前面有 Cloudflare Access 登入）
+preview_urls = false
+
+# 自訂網域（README 第六步）：把下一行開頭的 # 拿掉，並改成你們要用的網址
+# routes = [ { pattern = "buqiang.idozone.com.tw", custom_domain = true } ]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true      # 每個請求都先經過 Worker 驗證身分，網頁本身也不例外
+
+[[d1_databases]]
+binding = "DB"
+database_name = "buqiang"
+database_id = "00000000-0000-0000-0000-000000000000"   # ← 改成 wrangler d1 create 顯示的 database_id
+migrations_dir = "migrations"
+
+[vars]
+# 系統擁有者（逗號分隔）：一律是管理者，可設定或取消其他管理者
+OWNERS = "albert.hsiao@idozone.com.tw"
+# Cloudflare Access：團隊網域與應用程式的 AUD（見 README 第四步）
+ACCESS_TEAM_DOMAIN = "https://請改成你的團隊名稱.cloudflareaccess.com"
+ACCESS_AUD = "請貼上 Access 應用程式的 Application Audience (AUD) Tag"
+
+[limits]
+cpu_ms = 120000              # 匯出研究資料、判決全文需要較長的 CPU 時間（付費方案）
+
+[observability]
+enabled = true

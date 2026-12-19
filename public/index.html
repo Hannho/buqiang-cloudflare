@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>補強證據審閱台 v1.1.0-1210</title>
+<style>
+/* 版面：頂部標題列＋五個分頁（結論／專題分析／段落審閱／判決筆記／方法），判決以右側抽屜檢視 */
+:root{--bg:#f4f6f8;--card:#fff;--ink:#17222e;--mute:#5a6876;--line:#d9e0e7;--acc:#0f6b6b;--acc2:#e3f1f0;--ok:#1d6b3f;--okbg:#e4f3ea;--no:#9b2c2c;--nobg:#fae9e7;--hint:#8a5a00;--hintbg:#fbf1d9;--mark:#ffe58a;
+--disp:"Noto Serif TC","Songti TC","PMingLiU",serif;--body:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#10161d;--card:#18212b;--ink:#e6edf3;--mute:#9aa8b6;--line:#2b3846;--acc:#5cc4c0;--acc2:#16302f;--ok:#7fd3a0;--okbg:#143022;--no:#f0a09a;--nobg:#3a1c1b;--hint:#e8c06a;--hintbg:#3a2e12;--mark:#6b5600;color-scheme:dark}}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.75 var(--body)}
+h1,h2,h3{font-family:var(--disp);text-wrap:balance;line-height:1.35;margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:22px 0 0}
+header h1{font-size:1.6rem}
+#who{color:var(--mute);font-size:.88rem;margin:4px 0 0}
+nav{display:flex;gap:4px;margin-top:14px;flex-wrap:wrap}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:9px 14px;cursor:pointer;color:var(--mute);font-weight:500}
+nav button[aria-selected="true"]{color:var(--acc);border-color:var(--acc)}
+main{padding:24px 0 80px}
+section[hidden]{display:none}
+.blk{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:22px 24px;margin-bottom:18px}
+.blk h2{font-size:1.2rem;margin-bottom:10px}.blk h3{font-size:1.02rem;margin:14px 0 6px}
+.blk p,.blk li{max-width:46em}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:22px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 16px}
+.tile b{display:block;font-size:1.5rem;font-family:var(--disp);font-variant-numeric:tabular-nums}
+.tile span{color:var(--mute);font-size:.86rem}
+.cz{display:inline-block;background:var(--acc2);color:var(--acc);border:1px solid transparent;border-radius:4px;padding:0 8px;margin:2px 4px 2px 0;cursor:pointer;font-size:.9rem;line-height:1.7;text-align:left}
+.cz:hover{border-color:var(--acc)}.cz.neg{background:var(--nobg);color:var(--no)}.cz.q{background:var(--hintbg);color:var(--hint)}
+.bars{display:grid;gap:5px}
+.bar{display:grid;grid-template-columns:minmax(150px,300px) 1fr 54px 54px;gap:10px;align-items:center;background:none;border:0;padding:2px 0;cursor:pointer;text-align:left}
+.bar i{display:block;height:13px;border-radius:3px;min-width:2px;background:var(--acc)}
+.bar em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--mute);text-align:right;font-size:.9rem}
+.bar em.n{color:var(--no)}
+.bar:hover span{color:var(--acc);text-decoration:underline}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:12px}
+.filters label{display:grid;gap:3px;font-size:.8rem;color:var(--mute);font-weight:700}
+.filters select,.filters input{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:6px 8px;font-weight:400;color:var(--ink);min-width:0;width:100%}
+.bar2{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 10px;color:var(--mute);font-variant-numeric:tabular-nums}
+.btn{background:var(--card);border:1px solid var(--line);border-radius:5px;padding:5px 12px;cursor:pointer;text-decoration:none;color:var(--ink);display:inline-block;font-size:.9rem}
+.btn:hover{border-color:var(--acc)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+[hidden]{display:none!important}
+.btn:disabled{opacity:.5;cursor:default}
+.row{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:6px;padding:13px 16px;margin-bottom:10px}
+.row.N{border-left-color:var(--no)}.row.Q{border-left-color:var(--hint)}.row.U{border-left-color:var(--acc)}
+.hd{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:baseline}
+.ttl{background:none;border:0;padding:0;font-weight:700;color:var(--acc);cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.meta{color:var(--mute);font-size:.84rem}
+.pill{display:inline-block;border-radius:99px;padding:0 9px;font-size:.76rem;font-weight:700;line-height:1.75}
+.pill.Y{background:var(--okbg);color:var(--ok)}.pill.N{background:var(--nobg);color:var(--no)}.pill.Q{background:var(--hintbg);color:var(--hint)}.pill.U{background:var(--acc2);color:var(--acc)}
+.pill.X{background:var(--line);color:var(--mute);text-decoration:line-through}
+.row.X,.ps.X{border-left-color:var(--line);border-color:var(--line)}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:4px;padding:0 6px;font-size:.76rem;color:var(--mute);margin:4px 4px 0 0}
+.llm{font-size:.9rem;margin:6px 0 0;display:grid;grid-template-columns:auto 1fr;gap:0 10px}
+.llm dt{color:var(--mute);font-size:.8rem;padding-top:2px}.llm dd{margin:0}
+.ex{margin:8px 0 0;font-size:.93rem;overflow-wrap:anywhere;color:var(--ink)}
+mark{background:var(--mark);color:inherit;padding:0 1px;border-radius:2px}
+.rv{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.rv button{background:var(--card);border:1px solid var(--line);border-radius:5px;padding:1px 11px;cursor:pointer;font-size:.84rem}
+.rv button.on[data-act="ok"]{background:var(--okbg);color:var(--ok);border-color:var(--ok);font-weight:700}
+.rv button.on[data-act="bad"]{background:var(--nobg);color:var(--no);border-color:var(--no);font-weight:700}
+.rv button.on[data-act="todo"]{background:var(--hintbg);color:var(--hint);border-color:var(--hint);font-weight:700}
+.others{font-size:.8rem;color:var(--mute);display:flex;gap:4px 10px;flex-wrap:wrap;margin-top:6px}
+.others b{font-weight:600}
+.ed{border:1px dashed var(--line);border-radius:6px;padding:10px;margin-top:8px;display:grid;gap:8px}
+.ed .ty{display:flex;flex-wrap:wrap;gap:2px 12px}
+.ed label{font-size:.84rem;display:inline-flex;gap:4px;align-items:center}
+textarea{width:100%;min-height:60px;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:7px;color:var(--ink)}
+.pager{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:14px}
+.pager button:disabled{opacity:.4;cursor:default}
+.note-card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px 16px;margin-bottom:10px}
+.note-card pre{white-space:pre-wrap;font:inherit;margin:6px 0 0;overflow-wrap:anywhere}
+#ov{position:fixed;inset:0;background:rgba(10,16,22,.55);display:none;z-index:10}
+#ov.on{display:block}
+#dr{position:absolute;top:0;right:0;bottom:0;width:min(880px,100%);background:var(--card);display:flex;flex-direction:column;box-shadow:-8px 0 30px rgba(0,0,0,.25)}
+#dr>header{padding:14px 20px;border-bottom:1px solid var(--line)}
+#dr h2{font-size:1.08rem;padding-right:70px}
+#dx{position:absolute;top:12px;right:14px}
+#db{overflow:auto;padding:16px 20px 80px;flex:1}
+#db h3{font-size:1rem;margin:18px 0 8px}
+.ps{border-left:3px solid var(--ok);padding:4px 0 6px 12px;margin-bottom:12px;font-size:.92rem;overflow-wrap:anywhere}
+.ps.N{border-color:var(--no)}.ps.Q{border-color:var(--hint)}.ps.U{border-color:var(--acc)}
+.jmp{background:none;border:0;color:var(--acc);cursor:pointer;padding:0;font-size:.8rem;text-decoration:underline}
+#ft{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.95rem;line-height:1.9}
+#ft mark.U{background:var(--acc2);outline:1px solid var(--acc)}
+#ft mark.cur{outline:2px solid var(--acc)}
+#selbox{position:fixed;right:20px;bottom:20px;z-index:20;display:none;background:var(--card);border:1px solid var(--acc);border-radius:8px;padding:12px 14px;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:340px}
+#selbox b{display:block;margin-bottom:6px;font-size:.9rem}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:6px;z-index:30;display:none;max-width:90%}
+.tb{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums;margin:8px 0 14px}
+.tb th,.tb td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:right;vertical-align:top}
+.tb th:first-child,.tb td:first-child{text-align:left}
+.tb thead th{color:var(--mute);font-size:.8rem;font-weight:700}
+.tb caption{text-align:left;font-weight:700;padding-bottom:4px}
+.tb th.grp{text-align:left;color:var(--mute);font-size:.8rem;padding-top:10px}
+.tb td.say{text-align:left;color:var(--mute);font-size:.82rem;min-width:220px}
+.calc{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 0 10px}
+.calc label{display:flex;gap:5px;align-items:center;font-size:.88rem;cursor:pointer}
+.calc-out{font-size:1rem;margin:4px 0 14px}
+.tbw{overflow-x:auto}
+.cl{background:none;border:0;padding:0;color:var(--acc);cursor:pointer;text-decoration:underline;text-underline-offset:3px;font:inherit}
+.cl.hi{font-weight:700}
+.sm{color:var(--mute);font-size:.78rem;margin-left:3px}
+.mb{display:inline-block;height:9px;border-radius:2px;background:var(--no);vertical-align:middle;margin-right:6px;opacity:.75}
+.an2,.an3{display:grid;gap:0 22px}.an2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.an3{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.lsthd{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.res{display:inline-block;border-radius:4px;padding:0 7px;font-size:.76rem;font-weight:700;line-height:1.75}
+.res.G{background:var(--nobg);color:var(--no)}.res.A{background:var(--okbg);color:var(--ok)}.res.M{background:var(--hintbg);color:var(--hint)}.res.R{background:var(--acc2);color:var(--acc)}.res.Z{border:1px solid var(--line);color:var(--mute)}
+.chain{display:grid;gap:4px;margin:8px 0 0;font-size:.88rem}
+.chain div{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.chain .now{font-weight:700}
+.ps.C{border-color:#7a5bc4}.ps.D{border-color:var(--hint)}
+#ft .xc{background:linear-gradient(transparent 55%,rgba(122,91,196,.25) 55%)}
+#ft .xa{border-bottom:2px dotted var(--hint)}
+#ft .cur{outline:2px solid var(--acc)}
+@media (max-width:560px){.bar{grid-template-columns:1fr 40px 40px}.bar i{display:none}.blk{padding:16px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>妨害性自主案件：補強證據審閱台</h1>
+<p id="who">載入中…</p>
+<nav role="tablist">
+<button role="tab" data-tab="conclusions" aria-selected="true">結論</button>
+<button role="tab" data-tab="analysis" aria-selected="false">專題分析</button>
+<button role="tab" data-tab="review" aria-selected="false">段落審閱</button>
+<button role="tab" data-tab="work" aria-selected="false" hidden>我的判讀</button>
+<button role="tab" data-tab="notes" aria-selected="false">判決筆記</button>
+<button role="tab" data-tab="method" aria-selected="false">方法與匯出</button>
+<button role="tab" data-tab="manage" aria-selected="false" hidden>研究管理</button>
+<button role="tab" data-tab="admin" aria-selected="false" hidden>系統更新</button>
+</nav>
+</div></header>
+<main class="wrap">
+
+<section id="tab-conclusions">
+<div class="tiles" id="tiles"></div>
+<div class="blk"><h2>各類型證據：法院肯認與否定的段落數</h2>
+<p class="meta">綠色數字為肯認、紅色為否定。一段可同時涉及多種證據。點任一列可看該類段落。</p>
+<div class="bars" id="bars"></div></div>
+<div id="concl"></div>
+</section>
+
+<section id="tab-analysis" hidden><div id="an"><p class="meta">載入中…</p></div></section>
+
+<section id="tab-admin" hidden>
+<div class="blk">
+<h2>系統更新</h2>
+<p class="meta" id="ad-cur">載入中…</p>
+<ol class="meta">
+<li>選擇移轉包 zip（例如 <code>buqiang-review-v1.5.0-MMDD.zip</code>，含 data.db 的完整包或不含 data.db 的更新包皆可），按「上傳並檢查」。</li>
+<li>確認檢查結果後按「開始更新」：系統會準備資料、用新程式跑回歸測試，通過才換檔，舊版留存可回復。</li>
+<li>換檔後伺服器自動重新啟動；新版 90 秒內沒有回應會自動換回舊版。研究者的標註、筆記、名冊都不受影響。</li>
+</ol>
+<div class="calc"><input type="file" id="ad-file" accept=".zip,application/zip"><button class="btn" id="ad-up">上傳並檢查</button><span class="meta" id="ad-prog"></span></div>
+<div id="ad-chk"></div>
+<div id="ad-job"></div>
+</div>
+<div class="blk">
+<h2>回復上一版</h2>
+<p class="meta" id="ad-old"></p>
+<div id="ad-rb"></div>
+</div>
+<div class="blk">
+<h2>更新紀錄</h2>
+<div id="ad-hist"></div>
+</div>
+</section>
+
+<section id="tab-review" hidden>
+<div class="filters">
+<label for="f-k">判定<select id="f-k"><option value="YQU">肯認（含指摘原審、研究者新增）</option><option value="Y">法院肯認</option><option value="Q">上級審指摘原審未審酌</option><option value="N">法院否定</option><option value="U">研究者新增</option><option value="X">非補強段落（剔除）</option><option value="">全部</option></select></label>
+<label for="f-c">證據類型<select id="f-c"><option value="">全部類型</option></select></label>
+<label for="f-v">法院層級<select id="f-v"><option value="">全部</option><option>最高法院</option><option>高等法院</option><option>地方法院</option></select></label>
+<label for="f-o">補強對象<select id="f-o"><option value="">全部</option><option value="V">被害人指述</option><option value="C">被告自白</option><option value="O">其他</option></select></label>
+<label for="f-r">判決結果<select id="f-r"><option value="">全部</option></select></label>
+<label for="f-rel">雙方關係<select id="f-rel"><option value="">全部</option></select></label>
+<label for="f-vic">被害人年齡<select id="f-vic"><option value="">全部</option></select></label>
+<label for="f-src">來源<select id="f-src"><option value="">全部</option><option value="m">含「補強」的句子</option><option value="s">最高法院全文判讀</option><option value="u">研究者新增</option></select></label>
+<label for="f-s">我的確認狀態<select id="f-s"><option value="">全部</option><option value="none">我尚未確認</option><option value="ok">我已確認</option><option value="bad">我標有誤</option><option value="todo">我標待定</option><option value="disagree">研究者之間意見不一</option><option value="anybad">任何人標有誤</option></select></label>
+<label for="f-q">關鍵字（字號、證據、原文）<input id="f-q" type="search" placeholder="例如：LINE、處女膜、107台上"></label>
+</div>
+<div class="bar2"><span id="count">載入中…</span><a class="btn" id="exp-mine" href="#">匯出我的標註</a><a class="btn" id="exp-all" href="#">匯出全部標註</a></div>
+<div id="list"></div>
+<div class="pager"><button class="btn" id="prev">上一頁</button><span id="pg"></span><button class="btn" id="next">下一頁</button></div>
+</section>
+
+<section id="tab-work" hidden>
+<div class="blk">
+<h2>我的判讀</h2>
+<p class="meta">管理者分配給你的判決。打開判決，逐段按「確認」或「有誤」（有誤時用「改判定／類型／備註」修正；不是補強證據的段落改判為「非補強段落（剔除）」）；全文中漏掉的補強段落，選取文字即可新增。全部段落判讀完，按「本則完成」。標示「重複判讀」的判決另有一位研究生各自判讀，完成前看不到彼此的判讀。</p>
+<div class="tiles" id="wk-tiles"></div>
+<div class="calc"><label>顯示<select id="wk-f"><option value="todo">未完成</option><option value="done">已完成</option><option value="">全部</option></select></label><span class="meta" id="wk-n"></span></div>
+<div id="wk-list"></div>
+<div class="pager"><button class="btn" id="wk-prev">上一頁</button><span id="wk-pg"></span><button class="btn" id="wk-next">下一頁</button></div>
+</div>
+</section>
+
+<section id="tab-manage" hidden>
+<div class="blk">
+<h2>成員與權限</h2>
+<p class="meta">名冊上的人才能登入審閱台（以登入頁面驗證的 email 辨識）。管理者可新增、移除研究者；設定管理者只限系統擁有者。新加入的人，其 email 也必須在 Cloudflare Access 的允許名單內（例如同網域信箱），才進得了登入頁面。</p>
+<div id="mb-list"></div>
+<div class="calc">
+<input type="email" id="mb-email" placeholder="登入用的 email" style="min-width:16em" autocomplete="off">
+<input type="text" id="mb-name" placeholder="姓名" style="width:9em" autocomplete="off">
+<label id="mb-adminw" hidden><input type="checkbox" id="mb-admin">設為管理者</label>
+<button class="btn pri" id="mb-add">新增</button><span class="meta" id="mb-msg"></span>
+</div>
+</div>
+<div class="blk">
+<h2>分配判讀工作</h2>
+<p class="meta" id="mg-plan"></p>
+<div id="mg-coders" class="calc"></div>
+<div class="calc">
+<label>重複判讀比例 <input type="number" id="mg-ov" min="0" max="100" step="1" value="10" style="width:5em"> %</label>
+<label><input type="radio" name="mg-sc" value="seg" checked>有補強段落的判決</label>
+<label><input type="radio" name="mg-sc" value="all">全部判決</label>
+<label><input type="checkbox" id="mg-reset">重新抽樣（重新決定哪些判決要兩人判讀）</label>
+<button class="btn pri" id="mg-go">產生／更新分配</button><span class="meta" id="mg-msg"></span>
+</div>
+<p class="meta">更新分配時，已完成或已開始判讀的判決會留給原來的研究生，其餘依工作量平均重新分配。加入或移除研究生後按一次即可。</p>
+<div id="mg-prog"></div>
+</div>
+<div class="blk">
+<h2>判讀一致性</h2>
+<p class="meta">比較重複判讀、且兩人都已按「本則完成」的判決。</p>
+<button class="btn" id="mg-rel">計算</button>
+<div id="mg-relout"></div>
+</div>
+<div class="blk">
+<h2>裁決不一致的段落</h2>
+<p class="meta">兩人判讀不同、或只有一人標出的新增段落。裁決後即為該段落的最終值。</p>
+<div class="calc"><button class="btn" id="mg-dis">載入</button><label>顯示<select id="mg-df"><option value="todo">未裁決</option><option value="">全部</option></select></label><span class="meta" id="mg-dn"></span></div>
+<div id="mg-dl"></div>
+<div class="pager"><button class="btn" id="mg-dprev">上一頁</button><span id="mg-dpg"></span><button class="btn" id="mg-dnext">下一頁</button></div>
+</div>
+<div class="blk">
+<h2>匯出研究資料</h2>
+<p class="meta">最終值依序取：管理者裁決、兩人一致、單人確認、模型（未確認）。各表與代碼說明見壓縮檔內的「說明.txt」與「代碼表」。</p>
+<div class="calc">
+<a class="btn" href="api/export?scope=research&amp;fmt=csv">CSV＋代碼表（zip）</a>
+<a class="btn" href="api/export?scope=research&amp;fmt=xlsx">Excel（多工作表）</a>
+<a class="btn" href="api/export?scope=fulltext">判決全文文字檔（zip，首次約需 1 分鐘）</a>
+<a class="btn" href="api/export?scope=reliability">一致性報告（CSV）</a>
+</div>
+</div>
+</section>
+
+<section id="tab-notes" hidden>
+<div class="filters"><label for="n-q">搜尋筆記<input id="n-q" type="search" placeholder="字號或筆記內容"></label>
+<label for="n-w">研究者<select id="n-w"><option value="">全部</option></select></label></div>
+<div class="bar2"><span id="n-count"></span><a class="btn" id="exp-notes" href="#">匯出判決筆記</a></div>
+<div id="n-list"></div>
+</section>
+
+<section id="tab-method" hidden><div id="method"></div></section>
+</main>
+
+<div id="ov" role="dialog" aria-modal="true" aria-labelledby="dt"><div id="dr">
+<header><h2 id="dt"></h2><button class="btn" id="dx">關閉</button><div class="meta" id="dm"></div><div class="rv" id="da"></div></header>
+<div id="db">
+<div id="dw"></div>
+<div id="dk"></div>
+<h3>我的判決筆記</h3>
+<textarea id="jn" aria-label="我的判決筆記" placeholder="這則判決的研究筆記：爭點、證據結構、可引用段落…"></textarea>
+<div class="rv"><button class="btn" id="jn-save">儲存筆記</button><span class="meta" id="jn-at"></span></div>
+<div id="jn-others"></div>
+<h3>本判決論及補強證據的段落</h3>
+<p class="meta">要補上分析沒抓到的段落：在下方全文選取文字，右下角會出現新增框。</p>
+<div id="dp"></div>
+<h3>指述憑信性與證據能力</h3>
+<p class="meta">紫色底線為指述憑信性的判斷、黃色虛線為證據能力的判斷；點「在全文中定位」可跳到原文。</p>
+<div id="dc"></div>
+<h3>判決全文</h3>
+<div id="ft"></div>
+</div></div></div>
+<div id="selbox" role="dialog" aria-label="新增補強證據段落"><b>將選取文字新增為補強證據段落</b>
+<div class="rv" style="margin-top:0"><label class="meta"><input type="radio" name="sk" value="Y" checked> 肯認</label><label class="meta"><input type="radio" name="sk" value="N"> 否定</label><label class="meta"><input type="radio" name="sk" value="Q"> 指摘原審</label></div>
+<div class="rv"><button class="btn" id="sel-add">新增</button><button class="btn" id="sel-x">取消</button></div></div>
+<div id="toast" role="status"></div>
+
+<script>
+(function(){
+'use strict';
+var VERSION='v1.7.0-1219';
+var $=function(s){return document.querySelector(s)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function nrm(s){return String(s).replace(/\s/g,'')}
+function toast(t){var e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){e.style.display='none'},3500)}
+function api(path,body){return fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json','X-Buqiang':'1'},body:JSON.stringify(body)}:{}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||('錯誤 '+r.status));return d})})}
+var TN={A:'事後情緒反應（他人親見）',B:'創傷症候群、精神鑑定、諮商',C:'驗傷診斷書、傷勢',D:'DNA、生物跡證',E:'被告供述、部分承認',F:'被告道歉、和解、悔過',G:'通訊對話、簡訊、留言',H:'錄音、錄影、監視器、照片',I:'通聯、住宿、行蹤紀錄',J:'測謊鑑定',K:'日記、書信、紙條、聯絡簿',L:'懷孕、生產、親子、性病',M:'扣案物、現場跡證、藥毒物',N:'其他被害人、相同手法',O:'被害人事後報案、就醫、求助',P:'目擊或在場人親見親聞',Q:'社工、教師、醫師觀察紀錄',R:'證人轉述被害經過',S:'被害人其他陳述',T:'前科、品格、另案',Z:'其他'};
+var KN={Y:'法院肯認',N:'法院否定',Q:'指摘原審未審酌',X:'非補強段落（剔除）',U:'研究者新增'};
+var ON={V:'被害人指述',C:'被告自白',O:'其他','-':''};
+var SN={ok:'已確認',bad:'有誤',todo:'待定'};
+var RES={G:'有罪',A:'無罪',M:'部分有罪部分無罪',R:'撤銷發回',Z:'程序或其他'};
+var CHG={S:'與前審結論相同',C:'與前審結論不同',R:'發回','-':''};
+var VIC={a:'未滿7歲',b:'7至未滿14歲',c:'14至未滿16歲',d:'16至未滿18歲',e:'成年',u:'年齡不明'};
+var REL={F:'家內親屬',L:'伴侶、前任、追求者',T:'師生、教練、補習班',W:'職場',C:'醫療、宗教、照護等信賴關係',K:'熟識友人、鄰居、同學',N:'網路交友、初次見面',S:'陌生人',Z:'其他關係',U:'關係不明'};
+var CIR={D:'被害人酒醉',M:'藥物、迷藥',S:'被害人睡眠中',I:'身心或智能障礙',G:'多名加害人',V:'性影像',P:'對價、性交易',N:'同一被告多名被害人',O:'權勢或職務利用'};
+var CRN={'1':'歷次陳述一致','2':'細節具體','3':'與客觀事證或他人證述相符','4':'無誣陷動機、無怨隙','5':'有誣陷動機、利害關係、糾紛','6':'前後不一、矛盾、誇大','7':'案發前後反應或行為與常情','8':'年幼、智能、精神狀態','9':'延遲揭露的原因','10':'受誘導、暗示、詢問不當','11':'其他'};
+var ADN={'1':'警詢筆錄','2':'偵查中未具結的陳述','3':'司法詢問員、兒少或身障詢問程序','4':'傳聞證人（轉述他人所述）','5':'測謊','6':'精神心理鑑定、醫療紀錄','7':'錄音錄影、對話紀錄、照片','8':'被告自白任意性','9':'其他'};
+var LVR={'地方法院':1,'高等法院':2,'最高法院':3};
+var ME={},PEOPLE={},JL=[],J={},S=[],BYJ={},JK={},ANN={},JN={},ADDED=[],openJ=null,edit=null,page=0,PER=25,cur=[];
+var JM={},PAR={},CHI={},XT={},CN=[],CIT={},CEX={};
+
+// ---------- 載入 ----------
+Promise.all([api('api/me'),api('api/data'),api('api/notes')]).then(function(x){
+  ME=x[0];PEOPLE=ME.people||{};
+  $('#who').textContent='版本 '+VERSION+'｜'+(ME.name||ME.email)+'（'+ME.email+'）'+(ME.admin?'｜管理者':'');
+  if(ME.updater&&!ME.cloud)document.querySelector('nav [data-tab="admin"]').hidden=false;
+  if(ME.admin)document.querySelector('nav [data-tab="manage"]').hidden=false;
+  var D=x[1];
+  JL=D.j.map(function(a){return{id:a[0],key:a[1],t:a[2],d:a[3],c:a[4],v:a[5],a:a[6],z:a[7],u:a[8],p:a[9],ht:a[10]}});
+  JL.forEach(function(j){JK[j.key]=j;J[j.id]=j});
+  S=D.s.map(function(a){return{seg:a[0],j:a[1],st:a[2],l:a[3],k:a[4],o:a[5],t:a[6]||'',e:a[7],r:a[8],x:a[9],src:a[10]}}).filter(function(r){return J[r.j]});
+  (D.m||[]).forEach(function(a){JM[a[0]]={res:a[1],chg:a[2],vic:a[3],rel:a[4],cir:a[5]||'',why:a[6]||'',miss:a[7]||'',cr:a[8]?a[8].split(','):[],ad:a[9]?a[9].split(','):[]}});
+  (D.ln||[]).forEach(function(a){if(!J[a[0]]||!J[a[1]])return;(PAR[a[0]]=PAR[a[0]]||[]).push(a[1]);(CHI[a[1]]=CHI[a[1]]||[]).push(a[0])});
+  CN=D.cn||[];(D.ci||[]).forEach(function(a){if(J[a[0]])(CIT[a[1]]=CIT[a[1]]||[]).push([a[0],a[2]])});
+  window.__META=D.meta||{};
+  try{CEX=JSON.parse(__META.cite_ex||'{}')}catch(e){CEX={}}
+  $('#concl').innerHTML=__META.conclusions_html||'';
+  $('#method').innerHTML=__META.method_html||'';
+  $('#an').innerHTML=__META.analysis_html||'<div class="blk"><p>這份資料庫尚未併入全文標註（請以 v1.2.0 以後的 data.db 執行）。</p></div>';
+  applyNotes(x[2]);buildConclusions();buildFilters();buildAnalysis();filter();route();
+  setInterval(poll,30000);
+}).catch(function(e){$('#who').textContent='載入失敗：'+e.message;
+  // 資料讀不到時（例如更新後資料有問題），系統管理者仍能進「系統更新」回復上一版
+  api('api/me').then(function(m){ME=m;if(m.updater&&!m.cloud){document.querySelector('nav [data-tab="admin"]').hidden=false;show('admin')}}).catch(function(){})})
+bindAdmin();
+
+var WK={assigned:[],done:{},dual:[],blind:[]};
+function applyNotes(n){
+  WK=n.work||WK;document.querySelector('nav [data-tab="work"]').hidden=!(WK.assigned||[]).length;
+  ANN={};(n.ann||[]).forEach(function(a){(ANN[a.seg]=ANN[a.seg]||{})[a.email]=a});
+  JN={};(n.jnote||[]).forEach(function(a){(JN[a.jkey]=JN[a.jkey]||{})[a.email]=a});
+  ADDED=(n.added||[]).map(function(a){var j=JK[a.jkey];return j?{seg:a.seg,j:j.id,st:a.st,l:a.len,k:'U',o:'-',t:'',e:'',r:'',x:a.text,src:'u',by:a.email}:null}).filter(Boolean);
+  BYJ={};S.concat(ADDED).forEach(function(r){(BYJ[r.j]=BYJ[r.j]||[]).push(r)});
+}
+function poll(){if(edit!=null||document.activeElement&&/TEXTAREA/.test(document.activeElement.tagName))return;api('api/notes').then(function(n){applyNotes(n);draw(true);if(openJ!=null)drawDrawer(true)}).catch(function(){})}
+
+// ---------- 分頁 ----------
+var TABS=['conclusions','analysis','review','work','notes','method','manage','admin'];
+function show(t){if(t==='admin'&&(!ME.updater||ME.cloud)||t==='manage'&&!ME.admin||t==='work'&&!(WK.assigned||[]).length)t='conclusions';TABS.forEach(function(n){$('#tab-'+n).hidden=n!==t;document.querySelector('nav [data-tab="'+n+'"]').setAttribute('aria-selected',n===t)});if(t==='notes')drawNotes();if(t==='admin')adminLoad();if(t==='work')drawWork();if(t==='manage')mgLoad();window.scrollTo(0,0)}
+document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){location.hash=b.dataset.tab}});
+function route(){var h=location.hash.slice(1);show(TABS.indexOf(h)>=0?h:'conclusions')}
+window.addEventListener('hashchange',route);
+
+// ---------- 結論頁統計 ----------
+function buildConclusions(){
+  var jY={},jN={},cY={},cN={},nY=0,nN=0,nQ=0;
+  S.forEach(function(r){if(r.k==='Y'||r.k==='Q'){jY[r.j]=1;r.k==='Y'?nY++:nQ++}if(r.k==='N'){jN[r.j]=1;nN++}
+    r.t.split('').forEach(function(c){if(r.k==='Y'||r.k==='Q')cY[c]=(cY[c]||0)+1;if(r.k==='N')cN[c]=(cN[c]||0)+1})});
+  var T=[[JL.length,'則裁判納入分析'],[Object.keys(jY).length,'則裁判有法院肯認的補強證據'],[nY,'段法院肯認'],[nQ,'段上級審指摘原審未審酌'],[nN,'段法院否定']];
+  $('#tiles').innerHTML=T.map(function(t){return '<div class="tile"><b>'+t[0].toLocaleString()+'</b><span>'+t[1]+'</span></div>'}).join('');
+  var ks=Object.keys(TN).filter(function(k){return cY[k]||cN[k]}).sort(function(a,b){return (cY[b]||0)-(cY[a]||0)});
+  var mx=Math.max.apply(null,ks.map(function(k){return cY[k]||0}).concat([1]));
+  $('#bars').innerHTML=ks.map(function(k){return '<button class="bar" data-cat="'+k+'"><span>'+esc(TN[k])+'</span><i style="width:'+((cY[k]||0)/mx*100).toFixed(1)+'%"></i><em>'+(cY[k]||0)+'</em><em class="n">'+(cN[k]||0)+'</em></button>'}).join('');
+}
+function buildFilters(){
+  $('#f-c').innerHTML+=Object.keys(TN).map(function(k){return '<option value="'+k+'">'+esc(TN[k])+'</option>'}).join('');
+  var opt=function(o){return Object.keys(o).map(function(k){return '<option value="'+k+'">'+esc(o[k])+'</option>'}).join('')};
+  $('#f-r').innerHTML+=opt(RES);$('#f-rel').innerHTML+=opt(REL);$('#f-vic').innerHTML+=opt(VIC);
+  $('#n-w').innerHTML+=Object.keys(PEOPLE).map(function(e){return '<option value="'+esc(e)+'">'+esc(PEOPLE[e])+'</option>'}).join('');
+  $('#exp-mine').href='api/export?scope=mine&me='+encodeURIComponent(ME.email);
+  $('#exp-all').href='api/export?scope=all';$('#exp-notes').href='api/export?scope=jnote';
+}
+
+// ---------- 標註 ----------
+function mine(r){return (ANN[r.seg]||{})[ME.email]||{}}
+function ek(r){var m=mine(r);return m.stance||r.k}
+function lab(r){var kk=ek(r);return (r.src==='u'?'研究者新增・':r.src==='s'?'全文判讀・':'')+KN[kk]+(r.src!=='u'&&kk!==r.k?'（我改判）':'')}
+function et(r){var m=mine(r);return m.types||r.t}
+function rvbar(r){
+  var v=mine(r),b=function(a,t){return '<button data-act="'+a+'" data-seg="'+esc(r.seg)+'"'+(v.status===a?' class="on" aria-pressed="true"':'')+'>'+t+'</button>'};
+  var others=Object.keys(ANN[r.seg]||{}).filter(function(e){return e!==ME.email}).map(function(e){var a=ANN[r.seg][e];
+    return '<span><b>'+esc(PEOPLE[e]||e)+'</b>：'+(SN[a.status]||'')+(a.stance?'｜改判'+KN[a.stance]:'')+(a.note?'｜'+esc(a.note):'')+'</span>'}).join('');
+  return '<div class="rv">'+b('ok','確認')+b('bad','有誤')+b('todo','待定')+'<button data-act="edit" data-seg="'+esc(r.seg)+'">改判定／類型／備註</button>'+
+    (r.src==='u'&&(r.by===ME.email||ME.admin)?'<button data-act="del" data-seg="'+esc(r.seg)+'">刪除此段</button>':'')+
+    (v.note?'<span class="meta">我的備註：'+esc(v.note)+'</span>':'')+'</div>'+(others?'<div class="others">'+others+'</div>':'')+(edit===r.seg?editor(r):'')}
+function editor(r){var v=mine(r),ty=et(r);
+  return '<div class="ed"><div class="rv" style="margin:0"><span class="meta">我的判定：</span>'+['Y','N','Q','X'].map(function(k){return '<label><input type="radio" name="ek" value="'+k+'"'+(ek(r)===k?' checked':'')+'>'+KN[k]+'</label>'}).join('')+'</div>'+
+  '<div class="ty">'+Object.keys(TN).map(function(k){return '<label><input type="checkbox" value="'+k+'"'+(ty.indexOf(k)>=0?' checked':'')+'>'+esc(TN[k])+'</label>'}).join('')+'</div>'+
+  '<textarea aria-label="備註" placeholder="備註">'+esc(v.note||'')+'</textarea><div class="rv" style="margin:0"><button class="btn" data-act="save" data-seg="'+esc(r.seg)+'">儲存</button><button class="btn" data-act="cancel">取消</button></div></div>'}
+function save(r,patch){var v=Object.assign({status:'',stance:'',types:'',note:''},mine(r),patch);
+  var a={seg:r.seg,status:v.status,stance:v.stance===r.k?'':v.stance,types:v.types===r.t?'':v.types,note:v.note};
+  (ANN[r.seg]=ANN[r.seg]||{})[ME.email]=Object.assign({email:ME.email},a);
+  if(!a.status&&!a.stance&&!a.types&&!a.note)delete ANN[r.seg][ME.email];
+  draw(true);if(openJ!=null)drawDrawer(true);
+  api('api/ann',a).catch(function(e){toast('儲存失敗：'+e.message)})}
+function rowBySeg(seg){for(var i=0;i<S.length;i++)if(S[i].seg===seg)return S[i];for(i=0;i<ADDED.length;i++)if(ADDED[i].seg===seg)return ADDED[i]}
+
+// ---------- 段落清單 ----------
+function hl(s){return esc(s).replace(/補強/g,'<mark>補強</mark>')}
+function filter(keep){
+  var k=$('#f-k').value,c=$('#f-c').value,v=$('#f-v').value,o=$('#f-o').value,sr=$('#f-src').value,fs=$('#f-s').value,q=nrm($('#f-q').value),fr=$('#f-r').value,frel=$('#f-rel').value,fvic=$('#f-vic').value;
+  cur=S.concat(ADDED).filter(function(r){var j=J[r.j],kk=ek(r);
+    if(k&&k.indexOf(kk)<0&&!(r.src==='u'&&k.indexOf('U')>=0))return false;if(c&&et(r).indexOf(c)<0)return false;if(v&&j.v!==v)return false;if(o&&r.o!==o)return false;if(sr&&r.src!==sr)return false;
+    if(fr||frel||fvic){var m=JM[r.j]||{};if(fr&&m.res!==fr)return false;if(frel&&m.rel!==frel)return false;if(fvic&&m.vic!==fvic)return false}
+    if(fs){var A=ANN[r.seg]||{},m=A[ME.email];
+      if(fs==='none'&&m&&m.status)return false;if(['ok','bad','todo'].indexOf(fs)>=0&&!(m&&m.status===fs))return false;
+      if(fs==='anybad'&&!Object.keys(A).some(function(e){return A[e].status==='bad'}))return false;
+      if(fs==='disagree'){var st={};Object.keys(A).forEach(function(e){if(A[e].status)st[A[e].status]=1});if(Object.keys(st).length<2)return false}}
+    if(q){var t=nrm(j.t),t2=t.replace(/年度|字第|號|刑事判決|刑事裁定/g,'');if(t.indexOf(q)<0&&t2.indexOf(q)<0&&r.x.indexOf(q)<0&&(r.e||'').indexOf(q)<0&&(r.r||'').indexOf(q)<0)return false}
+    return true});
+  cur.sort(function(a,b){return J[b.j].d<J[a.j].d?-1:J[b.j].d>J[a.j].d?1:a.st-b.st});
+  if(!keep)page=0;draw(true)}
+function draw(){
+  var n=cur.length,tp=Math.max(1,Math.ceil(n/PER)),js={},sc={ok:0,bad:0,todo:0};if(page>tp-1)page=tp-1;
+  cur.forEach(function(r){js[r.j]=1;var s=mine(r).status;if(s)sc[s]++});
+  $('#count').textContent='共 '+n.toLocaleString()+' 段，出自 '+Object.keys(js).length.toLocaleString()+' 則裁判。我已確認 '+sc.ok+'、有誤 '+sc.bad+'、待定 '+sc.todo+'。';
+  $('#list').innerHTML=cur.slice(page*PER,(page+1)*PER).map(function(r){var j=J[r.j],kk=ek(r);
+    return '<article class="row '+kk+'"><div class="hd"><span class="pill '+kk+'">'+lab(r)+'</span><button class="ttl" data-j="'+r.j+'" data-seg="'+esc(r.seg)+'">'+esc(j.t)+'</button><span class="meta">'+esc(j.d)+'｜'+esc(j.z.slice(0,36))+(j.z.length>36?'…':'')+'</span></div>'+
+    '<div>'+et(r).split('').map(function(c){return '<span class="tag">'+esc(TN[c]||c)+'</span>'}).join('')+(ON[r.o]?'<span class="tag">補強'+ON[r.o]+'</span>':'')+(r.src==='u'?'<span class="tag">'+esc(PEOPLE[r.by]||r.by)+' 新增</span>':'')+'</div>'+
+    (r.e||r.r?'<dl class="llm">'+(r.e?'<dt>證據</dt><dd>'+esc(r.e)+'</dd>':'')+(r.r?'<dt>理由</dt><dd>'+esc(r.r)+'</dd>':'')+'</dl>':'')+
+    '<p class="ex">'+hl(r.x)+'</p>'+rvbar(r)+'</article>'}).join('')||'<p>沒有符合條件的段落，請放寬篩選條件。</p>';
+  $('#pg').textContent='第 '+(page+1)+' / '+tp+' 頁';$('#prev').disabled=page<=0;$('#next').disabled=page>=tp-1}
+['f-k','f-c','f-v','f-o','f-r','f-rel','f-vic','f-src','f-s'].forEach(function(id){$('#'+id).onchange=function(){filter()}});
+var tm;$('#f-q').oninput=function(){clearTimeout(tm);tm=setTimeout(function(){filter()},250)};
+$('#prev').onclick=function(){page--;draw();$('#tab-review').scrollIntoView()};
+$('#next').onclick=function(){page++;draw();$('#tab-review').scrollIntoView()};
+function gocat(c,k){$('#f-k').value=k||'YQU';$('#f-c').value=c;$('#f-v').value='';$('#f-o').value='';$('#f-r').value='';$('#f-rel').value='';$('#f-vic').value='';$('#f-src').value='';$('#f-s').value='';$('#f-q').value='';filter();location.hash='review'}
+
+// ---------- 專題分析（依 JM、PAR、S 即時計算；與 tools/analysis_stats.py 同一口徑） ----------
+var AL={},ALn=0,alCur=[],alPage=0,BYS={};
+function reg(ids,t){var k='a'+(ALn++);AL[k]={ids:ids,t:t};return k}
+function pc(a,b){return b?(a/b*100).toFixed(1)+'%':'—'}
+function num(ids,t){return ids.length?'<button class="cl" data-al="'+reg(ids,t)+'">'+ids.length.toLocaleString()+'</button>':'<span class="sm">0</span>'}
+function pcn(ids,base,t,bar){return ids.length?(bar?'<i class="mb" style="width:'+Math.round(ids.length/base*90)+'px"></i>':'')+'<button class="cl" data-al="'+reg(ids,t)+'">'+pc(ids.length,base)+'</button><span class="sm">'+ids.length.toLocaleString()+'</span>':'<span class="sm">0</span>'}
+function tbl(cap,head,rows){return '<div class="tbw"><table class="tb">'+(cap?'<caption>'+cap+'</caption>':'')+'<thead><tr>'+head.map(function(h){return '<th scope="col">'+h+'</th>'}).join('')+'</tr></thead><tbody>'+
+  rows.map(function(r){return '<tr>'+r.map(function(c,i){return i?'<td>'+c+'</td>':'<th scope="row">'+c+'</th>'}).join('')+'</tr>'}).join('')+'</tbody></table></div>'}
+function put(k,h){var e=document.querySelector('[data-an="'+k+'"]');if(e)e.innerHTML=h}
+function segT(jid,ks){var o={};(BYS[jid]||[]).forEach(function(r){if(ks.indexOf(r.k)>=0)r.t.split('').forEach(function(c){o[c]=1})});return o}
+function codeRows(ids,codes,get,base,lab,t){var c={};ids.forEach(function(i){get(i).forEach(function(x){(c[x]=c[x]||[]).push(i)})});
+  return Object.keys(c).filter(function(x){return codes[x]}).sort(function(a,b){return c[b].length-c[a].length}).map(function(x){return [esc(codes[x]),pcn(c[x],base,t+'：'+codes[x],1)]})}
+function buildAnalysis(){
+  if(!Object.keys(JM).length||!document.querySelector('[data-an]'))return;
+  S.forEach(function(r){(BYS[r.j]=BYS[r.j]||[]).push(r)});
+  var ids=JL.filter(function(j){return JM[j.id]}).map(function(j){return j.id}),lk=[];
+  Object.keys(PAR).forEach(function(c){PAR[c].forEach(function(p){lk.push([+c,p])})});
+  var R=function(i){return JM[i].res},V=function(i){return J[i].v};
+  // 一、審級鏈
+  var uf={},f=function(x){while(uf[x]!=null&&uf[x]!==x)x=uf[x];return x};
+  lk.forEach(function(x){var a=f(x[0]),b=f(x[1]);if(a!==b)uf[a]=b});
+  var comp={};lk.forEach(function(x){[x[0],x[1]].forEach(function(y){var r=f(y);(comp[r]=comp[r]||{})[y]=1})});
+  var cs=Object.keys(comp).map(function(k){return Object.keys(comp[k]).map(Number)}),all=[].concat.apply([],cs);
+  var three=cs.filter(function(c){var l={};c.forEach(function(x){l[V(x)]=1});return l['地方法院']&&l['高等法院']&&l['最高法院']});
+  put('chain-tiles','<div class="tiles">'+[[cs.length,'個案件鏈'],[all.length,'則裁判串上其他審級'],[three.length,'案三審齊全'],[lk.length,'條審級連結']].map(function(t,i){
+    var b=t[0].toLocaleString();if(i===1)b='<button class="cl" data-al="'+reg(all,'串上其他審級的裁判')+'">'+b+'</button>';if(i===2)b='<button class="cl" data-al="'+reg([].concat.apply([],three),'三審齊全的案件（各審）')+'">'+b+'</button>';
+    return '<div class="tile"><b>'+b+'</b><span>'+t[1]+'</span></div>'}).join('')+'</div>');
+  function mtx(pl,cl,cap){var cells={},tot={};lk.forEach(function(x){var c=x[0],p=x[1];if(V(p)!==pl||V(c)!==cl)return;var k=R(p)+'>'+R(c);(cells[k]=cells[k]||[]).push(c);tot[R(p)]=(tot[R(p)]||0)+1});
+    var SH={'地方法院':'地院','高等法院':'高院','最高法院':'最高法院'},cols='GAMRZ'.split(''),a=SH[pl],b=SH[cl];
+    return tbl(cap,['前審 ＼ 本審'].concat(cols.map(function(c){return b+RES[c]})),'GAM'.split('').map(function(r){return [a+RES[r]+'<span class="sm">'+(tot[r]||0)+' 則</span>'].concat(cols.map(function(c){var x=cells[r+'>'+c]||[];
+      return x.length?'<button class="cl'+(r!==c&&'GA'.indexOf(r)>=0&&'GAM'.indexOf(c)>=0?' hi':'')+'" data-al="'+reg(x,a+RES[r]+' → '+b+RES[c])+'">'+x.length+'</button><span class="sm">'+pc(x.length,tot[r])+'</span>':'<span class="sm">0</span>'}))}))}
+  put('d2h',mtx('地方法院','高等法院','第一審（地院）→ 第二審（高院），點數字列出第二審判決'));
+  put('h2s',mtx('高等法院','最高法院','第二審（高院）→ 第三審（最高法院），點數字列出最高法院判決'));
+  var fGA=[],fAG=[],gain={};
+  lk.forEach(function(x){var c=x[0],p=x[1];if(V(p)!=='地方法院'||V(c)!=='高等法院')return;
+    if(R(p)==='G'&&'AM'.indexOf(R(c))>=0)fGA.push(c);
+    if(R(p)==='A'&&'GM'.indexOf(R(c))>=0){fAG.push(c);var yc=segT(c,'YQ'),yp=segT(p,'YQ');Object.keys(yc).forEach(function(t){if(!yp[t])(gain[t]=gain[t]||[]).push(c)})}});
+  put('flipGA',tbl('地院有罪 → 高院無罪或部分無罪（'+fGA.length+' 則）：高院認為欠缺或否定的補強',['證據類型','則數與比例'],codeRows(fGA,TN,function(i){return JM[i].miss.split('')},fGA.length,'','有罪翻無罪')));
+  put('flipAG',tbl('地院無罪 → 高院有罪或部分有罪（'+fAG.length+' 則）：高院新肯認的補強',['證據類型','則數與比例'],Object.keys(gain).sort(function(a,b){return gain[b].length-gain[a].length}).map(function(t){return [esc(TN[t]||t),pcn(gain[t],fAG.length,'無罪翻有罪：高院新肯認'+(TN[t]||t),1)]})));
+  var rem=ids.filter(function(i){return V(i)==='最高法院'&&R(i)==='R'});
+  put('remand',tbl('最高法院撤銷發回（'+rem.length+' 則）：指出原審欠缺、漏未審酌或評價有誤的補強',['證據類型','則數與比例'],codeRows(rem,TN,function(i){return JM[i].miss.split('')},rem.length,'','最高法院發回')));
+  // 二、無罪補強缺口
+  var A=ids.filter(function(i){return R(i)==='A'}),M=ids.filter(function(i){return R(i)==='M'}),cA={},cM={};
+  A.forEach(function(i){JM[i].miss.split('').forEach(function(c){if(c)(cA[c]=cA[c]||[]).push(i)})});M.forEach(function(i){JM[i].miss.split('').forEach(function(c){if(c)(cM[c]=cM[c]||[]).push(i)})});
+  put('acqmiss',tbl('無罪判決欠缺或被否定的補強類型',['證據類型','無罪（'+A.length.toLocaleString()+' 則）','部分無罪（'+M.length.toLocaleString()+' 則）'],Object.keys(TN).filter(function(c){return cA[c]||cM[c]}).sort(function(a,b){return (cA[b]||[]).length-(cA[a]||[]).length}).map(function(c){
+    return [esc(TN[c]),pcn(cA[c]||[],A.length,'無罪判決欠缺：'+TN[c],1),pcn(cM[c]||[],M.length,'部分無罪判決欠缺：'+TN[c])]})));
+  var G2=ids.filter(function(i){return R(i)==='G'&&BYS[i]}),A2=ids.filter(function(i){return R(i)==='A'&&BYS[i]}),pY={},pN={};
+  G2.forEach(function(i){Object.keys(segT(i,'YQ')).forEach(function(t){(pY[t]=pY[t]||[]).push(i)})});A2.forEach(function(i){Object.keys(segT(i,'N')).forEach(function(t){(pN[t]=pN[t]||[]).push(i)})});
+  put('profile',tbl('有罪與無罪判決的證據結構（僅計有補強段落的判決）',['證據類型','有罪判決中被肯認（'+G2.length.toLocaleString()+' 則）','無罪判決中被否定（'+A2.length.toLocaleString()+' 則）'],Object.keys(TN).filter(function(t){return pY[t]||pN[t]}).sort(function(a,b){return (pY[b]||[]).length-(pY[a]||[]).length}).map(function(t){
+    return [esc(TN[t]),pcn(pY[t]||[],G2.length,'有罪判決肯認：'+TN[t]),pcn(pN[t]||[],A2.length,'無罪判決否定：'+TN[t])]})));
+  // 三、憑信性
+  var Gc=ids.filter(function(i){return R(i)==='G'}),Ac=ids.filter(function(i){return 'AM'.indexOf(R(i))>=0}),cc={};
+  [[Gc,'G'],[Ac,'A']].forEach(function(g){g[0].forEach(function(i){JM[i].cr.forEach(function(x){var k=g[1]+x;(cc[k]=cc[k]||[]).push(i)})})});
+  put('cred',tbl('指述憑信性的判斷因素（占該類判決的比例）',['因素','有罪：提高','有罪：降低','無罪或部分無罪：提高','無罪或部分無罪：降低'],Object.keys(CRN).map(function(k){
+    return [esc(CRN[k]),pcn(cc['G'+k+'+']||[],Gc.length,'有罪判決：'+CRN[k]+'（提高）'),pcn(cc['G'+k+'-']||[],Gc.length,'有罪判決：'+CRN[k]+'（降低）'),pcn(cc['A'+k+'+']||[],Ac.length,'無罪或部分無罪：'+CRN[k]+'（提高）'),pcn(cc['A'+k+'-']||[],Ac.length,'無罪或部分無罪：'+CRN[k]+'（降低）')]})));
+  // 四、案件類型
+  var B=ids.filter(function(i){return 'GAM'.indexOf(R(i))>=0&&V(i)!=='最高法院'});
+  function typ(cap,names,has){return tbl(cap,['類別','則數','無罪或部分無罪'],Object.keys(names).map(function(k){var x=B.filter(function(i){return has(i,k)}),a=x.filter(function(i){return R(i)!=='G'});
+    return x.length?[esc(names[k]),num(x,cap+'：'+names[k]),pcn(a,x.length,cap+'：'+names[k]+'（無罪或部分無罪）',1)]:null}).filter(Boolean))}
+  put('rel',typ('雙方關係',REL,function(i,k){return JM[i].rel===k}));
+  put('vic',typ('被害人年齡',VIC,function(i,k){return JM[i].vic===k}));
+  put('cir',typ('情境（可複選）',CIR,function(i,k){return JM[i].cir.indexOf(k)>=0}));
+  var EV='APQCGHDBEO'.split('');
+  put('evrel',tbl('不同關係的有罪判決，各類補強被肯認的比例（地院、高院；僅計有補強段落者）',['關係'].concat(EV.map(function(t){return TN[t].split('（')[0]})),'FLTKNSC'.split('').map(function(k){
+    var x=B.filter(function(i){return JM[i].rel===k&&R(i)==='G'&&BYS[i]});
+    return [esc(REL[k])+'<span class="sm">'+x.length+'</span>'].concat(EV.map(function(t){var y=x.filter(function(i){return segT(i,'YQ')[t]});return pcn(y,x.length,REL[k]+'有罪判決肯認：'+TN[t])}))})));
+  // 五、證據能力
+  var ad={};ids.forEach(function(i){JM[i].ad.forEach(function(x){(ad[x]=ad[x]||[]).push(i)})});
+  put('adm',tbl('證據能力的判斷（則數）',['證據','有證據能力','無證據能力','無的比例','其中地院','高院','最高法院'],Object.keys(ADN).map(function(k){var y=ad[k+'Y']||[],n=ad[k+'N']||[],lv=function(l){return n.filter(function(i){return V(i)===l})};
+    return [esc(ADN[k]),num(y,ADN[k]+'：有證據能力'),num(n,ADN[k]+'：無證據能力'),pc(n.length,y.length+n.length),num(lv('地方法院'),ADN[k]+'：無證據能力（地院）'),num(lv('高等法院'),ADN[k]+'：無證據能力（高院）'),num(lv('最高法院'),ADN[k]+'：無證據能力（最高法院）')]})));
+  buildAnalysis13(ids);
+  $('#an-x').onclick=function(){$('#an-lst').hidden=true};
+  $('#an-prev').onclick=function(){alPage--;drawList()};$('#an-next').onclick=function(){alPage++;drawList()};
+}
+// ---------- v1.3.0：法院差異、補強組合、先例引用 ----------
+function yb(i){var y=parseInt((J[i].d||'').split('/')[0],10);return !(y>=100)?null:y<=103?'100～103':y<=107?'104～107':y<=111?'108～111':'112～115'}
+var YB=['100～103','104～107','108～111','112～115'];
+function short(c){return c.replace(/^臺灣|^福建/,'').replace('高等法院','高院').replace('地方法院','地院')}
+function buildAnalysis13(ids){
+  var R=function(i){return JM[i].res},V=function(i){return J[i].v};
+  // 六、各法院
+  function courtTbl(lv,cap,extra){
+    var B=ids.filter(function(i){return V(i)===lv&&'GAM'.indexOf(R(i))>=0}),cell={},byc={};
+    B.forEach(function(i){var k=JM[i].rel+JM[i].vic;(cell[k]=cell[k]||[]).push(i);(byc[J[i].c]=byc[J[i].c]||[]).push(i)});
+    var rate={};Object.keys(cell).forEach(function(k){rate[k]=cell[k].filter(function(i){return R(i)!=='G'}).length/cell[k].length});
+    var all=B.filter(function(i){return R(i)!=='G'}).length/B.length;
+    var rows=Object.keys(byc).filter(function(c){return byc[c].length>=40}).sort(function(a,b){return byc[b].length-byc[a].length}).map(function(c){
+      var x=byc[c],a=x.filter(function(i){return R(i)!=='G'}),e=0,v=0;x.forEach(function(i){var p=rate[JM[i].rel+JM[i].vic];e+=p;v+=p*(1-p)});
+      var z=(a.length-e)/Math.sqrt(v),oe=(a.length/e).toFixed(2);
+      return [esc(short(c)),num(x,short(c)+'：實體判決'),pcn(a,x.length,short(c)+'：無罪或部分無罪',1),(e/x.length*100).toFixed(1)+'%',Math.abs(z)>=2?'<b>'+oe+'</b>':oe].concat(extra?extra(c):[])});
+    return tbl(cap+'（全體 '+(all*100).toFixed(1)+'%；粗體＝與預期差距超過兩個標準差）',['法院','實體判決','無罪或部分無罪','依案件組成預期','實際／預期'].concat(extra?['一審有罪→改判無罪','一審無罪→改判有罪','被最高法院發回']:[]),rows)}
+  var fl={};function F(c){return fl[c]=fl[c]||{Gn:[],GA:[],An:[],AG:[],Sn:[],SR:[]}}
+  Object.keys(PAR).forEach(function(ch){ch=+ch;PAR[ch].forEach(function(p){
+    if(V(p)==='地方法院'&&V(ch)==='高等法院'){var f=F(J[ch].c);if(R(p)==='G'){f.Gn.push(ch);if('AM'.indexOf(R(ch))>=0)f.GA.push(ch)}if(R(p)==='A'){f.An.push(ch);if('GM'.indexOf(R(ch))>=0)f.AG.push(ch)}}
+    if(V(p)==='高等法院'&&V(ch)==='最高法院'){var g=F(J[p].c);g.Sn.push(ch);if(R(ch)==='R')g.SR.push(ch)}})});
+  put('court-d',courtTbl('地方法院','地方法院的無罪或部分無罪比例'));
+  put('court-h',courtTbl('高等法院','高等法院各院的無罪或部分無罪比例，以及改判、被發回的比例',function(c){var f=F(c);
+    return [pcn(f.GA,f.Gn.length,short(c)+'：一審有罪改判無罪或部分無罪'),pcn(f.AG,f.An.length,short(c)+'：一審無罪改判有罪或部分有罪'),pcn(f.SR,f.Sn.length,short(c)+'：上訴最高法院後被發回')]}));
+  var D=ids.filter(function(i){return V(i)==='地方法院'}),EVT='RABCGQ'.split(''),cs={};D.forEach(function(i){(cs[J[i].c]=cs[J[i].c]||[]).push(i)});
+  var tot={};EVT.forEach(function(t){tot[t]=[[],[]]});
+  var crow=Object.keys(cs).filter(function(c){return cs[c].length>=60}).sort(function(a,b){return cs[b].length-cs[a].length}).map(function(c){return [esc(short(c))].concat(EVT.map(function(t){
+    var d=cs[c].filter(function(i){return segT(i,'YQN')[t]}),y=d.filter(function(i){return segT(i,'YQ')[t]});tot[t][0]=tot[t][0].concat(y);tot[t][1]=tot[t][1].concat(d);
+    return d.length>=20?pcn(y,d.length,short(c)+'：'+TN[t]+'被肯認'):'<span class="sm">'+(d.length?'不足 20 則':'—')+'</span>'}))});
+  crow.unshift(['<b>全部地院</b>'].concat(EVT.map(function(t){var x=[0,0];D.forEach(function(i){var s=segT(i,'YQN');if(s[t]){x[1]++;if(segT(i,'YQ')[t])x[0]++}});return (x[0]/x[1]*100).toFixed(0)+'%<span class="sm">'+x[0]+'/'+x[1]+'</span>'})));
+  put('court-ev',tbl('各地院：判決理由談到該類補強時，予以肯認的比例（談到 20 則以上才列）',['法院'].concat(EVT.map(function(t){return TN[t].split('（')[0]})),crow));
+  // 七、補強組合
+  var TT='ABCDEFGHIJKLMNOPQRST'.split('');
+  var U=ids.filter(function(i){return (V(i)==='地方法院'||V(i)==='高等法院')&&'GA'.indexOf(R(i))>=0&&BYS[i]}),P={};
+  U.forEach(function(i){var s=segT(i,'YQN');P[i]=TT.filter(function(t){return s[t]})});
+  var gl=function(x){return x.filter(function(i){return R(i)==='G'})};
+  put('combo-k',tbl('判決理由談到的補強類型數與有罪比例',['類型數','判決','有罪'],[1,2,3,4,5,6].map(function(k){var x=U.filter(function(i){return k<6?P[i].length===k:P[i].length>=6});
+    return [k<6?k+' 類':'6 類以上',num(x,'談到 '+k+(k<6?'':'+')+' 類補強的判決'),pcn(gl(x),x.length,'談到 '+k+(k<6?'':'+')+' 類補強：有罪',1)]})));
+  var sg=TT.map(function(t){var x=U.filter(function(i){return P[i].length===1&&P[i][0]===t});return [t,x]}).filter(function(a){return a[1].length>=25}).sort(function(a,b){return gl(a[1]).length/a[1].length-gl(b[1]).length/b[1].length});
+  put('combo-single',tbl('只談到一類補強時的有罪比例（25 則以上）',['補強類型','判決','有罪'],sg.map(function(a){return [esc(TN[a[0]]),num(a[1],'只有「'+TN[a[0]]+'」'),pcn(gl(a[1]),a[1].length,'只有「'+TN[a[0]]+'」：有罪',1)]})));
+  var pr=[];for(var a=0;a<TT.length;a++)for(var b=a+1;b<TT.length;b++){var x=U.filter(function(i){return P[i].indexOf(TT[a])>=0&&P[i].indexOf(TT[b])>=0});if(x.length>=80)pr.push([TT[a],TT[b],x])}
+  pr.sort(function(p,q){return gl(q[2]).length/q[2].length-gl(p[2]).length/p[2].length});
+  var prow=function(p){var t=TN[p[0]]+' ＋ '+TN[p[1]];return [esc(t),num(p[2],t),pcn(gl(p[2]),p[2].length,t+'：有罪',1)]};
+  put('combo-pair',tbl('兩類補強同時出現（80 則以上的組合）：有罪比例最高與最低各 10 組',['組合','判決','有罪'],pr.slice(0,10).map(prow).concat([['<span class="sm">⋯</span>','','']]).concat(pr.slice(-10).map(prow))));
+  var ce=document.querySelector('[data-an="calc"]');
+  if(ce){ce.innerHTML='<div class="calc">'+TT.filter(function(t){return TN[t]&&U.some(function(i){return P[i].indexOf(t)>=0})}).map(function(t){return '<label><input type="checkbox" value="'+t+'">'+esc(TN[t])+'</label>'}).join('')+
+      '</div><div class="calc"><label><input type="radio" name="cm" value="all" checked>同時談到所勾選的類型（可另有其他類型）</label><label><input type="radio" name="cm" value="only">只談到所勾選的類型</label></div><div class="calc-out" id="calc-out">請勾選補強類型。</div>';
+    var run=function(){var sel=Array.prototype.map.call(ce.querySelectorAll('input[type=checkbox]:checked'),function(x){return x.value}),only=ce.querySelector('input[name=cm]:checked').value==='only';
+      if(!sel.length){$('#calc-out').textContent='請勾選補強類型。';return}
+      var x=U.filter(function(i){return sel.every(function(t){return P[i].indexOf(t)>=0})&&(!only||P[i].length===sel.length)}),g=gl(x),lab=sel.map(function(t){return TN[t]}).join(' ＋ ')+(only?'（只有這些）':'');
+      $('#calc-out').innerHTML=x.length?'符合 '+num(x,lab)+' 則，其中有罪 '+num(g,lab+'：有罪')+' 則（<b>'+pc(g.length,x.length)+'</b>）；無罪 '+num(x.filter(function(i){return R(i)==='A'}),lab+'：無罪')+' 則。'+(x.length<30?' <span class="sm">則數少於 30，比例僅供參考。</span>':''):'沒有符合的判決。'};
+    ce.onchange=run}
+  // 八、先例引用
+  if(!CN.length)return;
+  var byj={};Object.keys(CIT).forEach(function(k){CIT[k].forEach(function(a){(byj[a[0]]=byj[a[0]]||{})[k]=a[1]})});
+  var KD={J:'裁判',P:'判例',L:'大法庭',I:'釋字',K:'憲判'};
+  var idx=Object.keys(CIT).map(Number),bq=function(k){return CIT[k].filter(function(a){return a[1]}).map(function(a){return a[0]})},al=function(k){return CIT[k].map(function(a){return a[0]})};
+  var nm=function(k){var c=CN[k];return c[2]>=0&&J[c[2]]?'<button class="ttl" data-j="'+c[2]+'">'+esc(c[0])+'</button>':esc(c[0])};
+  var top=idx.slice().sort(function(a,b){return bq(b).length-bq(a).length}).slice(0,30);
+  put('cite-top',tbl('談補強時最常引用的 30 則先例（依補強語境則數排序；可點的案號表示本資料中有該裁判全文）',['先例','種類','引用判決','補強語境','引用時的說法（例）'],top.map(function(k){var ex=CEX[CN[k][0]]||'';
+    return [nm(k),'<span style="white-space:nowrap">'+(KD[CN[k][1]]||'')+'</span>',num(al(k),'引用 '+CN[k][0]),num(bq(k),'在補強語境引用 '+CN[k][0]),'<span class="say">'+esc(ex.length>110?ex.slice(0,105)+'⋯':ex)+'</span>']})).replace(/<td><span class="say">/g,'<td class="say"><span>'));
+  var den={};JL.forEach(function(j){var b=yb(j.id);if(b)(den[b]=den[b]||[]).push(j.id)});
+  var tr=top.slice(0,10),anyP=Object.keys(byj).map(Number).filter(function(j){return Object.keys(byj[j]).some(function(k){return CN[k][1]==='P'})});
+  var trow=tr.map(function(k){return [nm(k)].concat(YB.map(function(b){var x=al(k).filter(function(j){return yb(j)===b});return pcn(x,den[b].length,CN[k][0]+'（'+b+' 年）')}))});
+  trow.unshift(['<b>引用任一判例</b>'].concat(YB.map(function(b){var x=anyP.filter(function(j){return yb(j)===b});return pcn(x,den[b].length,'引用判例的裁判（'+b+' 年）',1)})));
+  put('cite-trend',tbl('各時期引用該先例的裁判比例（以裁判日期分期；分母為該期全部裁判）',['先例'].concat(YB.map(function(b){return b+' 年<span class="sm">'+den[b].length+'</span>'})),trow));
+  var co={};Object.keys(byj).forEach(function(j){var ks=Object.keys(byj[j]).map(Number).filter(function(k){return top.indexOf(k)>=0}).sort(function(a,b){return a-b});
+    for(var a=0;a<ks.length;a++)for(var b=a+1;b<ks.length;b++){var key=ks[a]+'-'+ks[b];(co[key]=co[key]||[]).push(+j)}});
+  put('cite-co',tbl('最常一起引用的先例組合（前 30 則先例之間）',['先例甲','先例乙','同時引用的判決'],Object.keys(co).sort(function(a,b){return co[b].length-co[a].length}).slice(0,12).map(function(key){var p=key.split('-').map(Number);
+    return [nm(p[0]),nm(p[1]),num(co[key],CN[p[0]][0]+' 與 '+CN[p[1]][0])]})));
+}
+function showList(k){var a=AL[k];if(!a)return;alCur=a.ids.slice().sort(function(x,y){return J[y].d<J[x].d?-1:J[y].d>J[x].d?1:0});alPage=0;
+  $('#an-lt').textContent=a.t;$('#an-lst').hidden=false;drawList();$('#an-lst').scrollIntoView({block:'start'})}
+function drawList(){var n=alCur.length,tp=Math.max(1,Math.ceil(n/PER));alPage=Math.max(0,Math.min(alPage,tp-1));
+  $('#an-lc').textContent='共 '+n.toLocaleString()+' 則，依裁判日期由新到舊。點字號打開全文。';
+  $('#an-ll').innerHTML=alCur.slice(alPage*PER,(alPage+1)*PER).map(function(i){var j=J[i],m=JM[i]||{};
+    return '<article class="row"><div class="hd">'+resPill(m.res)+'<button class="ttl" data-j="'+i+'">'+esc(j.t)+'</button><span class="meta">'+esc(j.d)+'</span></div>'+
+      '<div>'+[VIC[m.vic],REL[m.rel]].filter(Boolean).map(function(x){return '<span class="tag">'+esc(x)+'</span>'}).join('')+'</div>'+(m.why?'<p class="ex">'+esc(m.why)+'</p>':'')+'</article>'}).join('');
+  $('#an-pg').textContent='第 '+(alPage+1)+' / '+tp+' 頁';$('#an-prev').disabled=alPage<=0;$('#an-next').disabled=alPage>=tp-1}
+
+// ---------- 系統更新（只有設定檔 updaters 名單內的帳號看得到） ----------
+var ADM={},admTimer=null,RESL={replace:'使用包內的 data.db',rebuild:'以線上 data.db 為底重建（約 3 分鐘）',keep:'不變（只更新程式）'};
+var JST={idle:'',checked:'已檢查，等待確認',running:'更新中',restarting:'重新啟動中',manual:'已換檔，請手動重新啟動伺服器',error:'失敗'};
+function adminLoad(){api('api/admin/state').then(function(d){ADM=d;drawAdmin()}).catch(function(e){$('#ad-cur').textContent='讀取失敗：'+e.message})}
+function drawAdmin(){var d=ADM,j=d.job||{},c=j.check,pd=d.pending;
+  $('#ad-cur').innerHTML='線上版本 <b>'+esc(d.current)+'</b>｜資料版本 '+esc(d.data_version||'—')+(d.launchd?'':'｜<span style="color:var(--no)">伺服器不是由 launchd 啟動，更新後需手動重啟</span>')+
+    (pd&&pd.state==='rolled_back'?'<br><b style="color:var(--no)">上次更新到 '+esc(pd.to)+' 後新版沒有正常啟動，已自動換回 '+esc(pd.from)+'。</b>':'')+
+    (pd&&pd.state==='ok'&&pd.to===d.current?'<br>上次更新（'+esc(pd.from)+' → '+esc(pd.to)+'）已確認正常運作。':'');
+  $('#ad-chk').innerHTML=c&&j.state==='checked'?'<div class="ps C"><b>'+esc(c.from)+' → '+esc(c.to)+'</b>'+
+    '<dl class="llm"><dt>移轉包</dt><dd>'+esc(c.zip)+(c.folder?'（'+esc(c.folder)+'）':'')+'</dd><dt>SHA-256</dt><dd><code>'+esc(c.sha256)+'</code></dd>'+
+    '<dt>資料</dt><dd>'+esc(RESL[c.data_mode]||c.data_mode)+'</dd><dt>程式</dt><dd>'+c.changed.map(function(x){return esc(x.file)+(x.changed?'（更新）':'（相同）')}).join('、')+'</dd>'+
+    (c.warnings.length?'<dt>注意</dt><dd>'+c.warnings.map(esc).join('<br>')+'</dd>':'')+'</dl>'+
+    '<div class="calc"><button class="btn pri" id="ad-go">開始更新</button><button class="btn" id="ad-cancel">取消</button></div></div>':'';
+  var busy=j.state==='running'||j.state==='restarting';
+  $('#ad-job').innerHTML=(j.log&&j.log.length)?'<h3>'+esc(JST[j.state]||j.state)+(busy?'…':'')+'</h3><pre class="log" style="white-space:pre-wrap;max-height:320px;overflow:auto;font-size:.8rem;background:var(--bg2,#f5f5f2);padding:8px;border-radius:6px">'+esc(j.log.join('\n'))+'</pre>':'';
+  $('#ad-old').textContent=d.old?'上一版：'+d.old+'。回復後目前版本會留成上一版，可再換回來。':'目前沒有可回復的上一版。';
+  $('#ad-rb').innerHTML=d.old&&!busy?'<div class="calc"><label><input type="checkbox" id="ad-rbok">我確定要把系統換回 '+esc(d.old)+'</label><button class="btn" id="ad-rbgo" disabled>回復上一版</button></div>':'';
+  $('#ad-hist').innerHTML=(d.history||[]).length?tbl('',['時間','從','到','操作者','資料'],d.history.map(function(h){return [esc(h.time),esc(h.from||''),esc(h.to||''),esc(h.by||''),esc(h.data==='rollback'?'回復上一版':(RESL[h.data]||h.data||''))]})):'<p class="meta">尚無紀錄。</p>';
+  $('#ad-up').disabled=busy;
+  var go=$('#ad-go');if(go)go.onclick=function(){go.disabled=true;api('api/admin/apply',{to:c.to}).then(function(){pollAdmin(c.to)}).catch(function(e){alertBox(e.message);go.disabled=false})};
+  var cn=$('#ad-cancel');if(cn)cn.onclick=function(){api('api/admin/cancel',{}).then(adminLoad)};
+  var rk=$('#ad-rbok');if(rk)rk.onchange=function(){$('#ad-rbgo').disabled=!rk.checked};
+  var rg=$('#ad-rbgo');if(rg)rg.onclick=function(){rg.disabled=true;api('api/admin/rollback',{}).then(function(){pollAdmin(d.old)}).catch(function(e){alertBox(e.message)})};
+  if(busy&&!admTimer)pollAdmin(c?c.to:d.old)}
+function alertBox(m){$('#ad-prog').textContent=m}
+// 更新進行中每 2 秒讀一次狀態；伺服器重啟期間讀不到，改看 /status 的版號
+function pollAdmin(to){clearTimeout(admTimer);var t0=Date.now();
+  (function tick(){api('api/admin/state').then(function(d){ADM=d;drawAdmin();
+      if(d.current===to&&d.job.state!=='running'){admTimer=null;$('#ad-prog').innerHTML='已更新為 <b>'+esc(to)+'</b>。<button class="btn" onclick="location.reload()">重新載入頁面</button>';return}
+      if(d.job.state==='error'||d.job.state==='manual'||d.job.state==='checked'){admTimer=null;return}
+      admTimer=setTimeout(tick,2000)})
+    .catch(function(){$('#ad-prog').textContent='伺服器重新啟動中，已等待 '+Math.round((Date.now()-t0)/1000)+' 秒…';
+      if(Date.now()-t0>150000){admTimer=null;$('#ad-prog').textContent='等候逾時，請稍後重新整理本頁查看結果。';return}
+      admTimer=setTimeout(tick,3000)})})()}
+function bindAdmin(){$('#ad-up').onclick=function(){var f=$('#ad-file').files[0];if(!f){alertBox('請先選擇 zip 檔');return}
+  var x=new XMLHttpRequest();x.open('POST','api/admin/upload');x.setRequestHeader('X-Buqiang','1');x.setRequestHeader('Content-Type','application/zip');
+  x.upload.onprogress=function(e){if(e.lengthComputable)$('#ad-prog').textContent='上傳中 '+Math.round(e.loaded/e.total*100)+'%'};
+  x.onload=function(){var d={};try{d=JSON.parse(x.responseText)}catch(e){}
+    if(x.status!==200){alertBox('檢查未通過：'+(d.error||('錯誤 '+x.status)));adminLoad();return}
+    $('#ad-prog').textContent='檢查通過，請確認下方內容';adminLoad()};
+  x.onerror=function(){alertBox('上傳失敗，請檢查連線')};
+  $('#ad-prog').textContent='上傳中…';$('#ad-up').disabled=true;x.onloadend=function(){$('#ad-up').disabled=false};x.send(f)}}
+
+// ---------- 我的判讀（研究生）：分配清單、本則完成 ----------
+function wkProg(jid){var rs=BYJ[jid]||[],n=0;rs.forEach(function(r){var m=mine(r);if(m.status==='ok'||m.status==='bad')n++});return [n,rs.length]}
+function drawWorkBar(j){var el=$('#dw');if(!el)return;if((WK.assigned||[]).indexOf(j.key)<0){el.innerHTML='';return}
+  var pg=wkProg(j.id),dn=WK.done[j.key],dual=WK.dual.indexOf(j.key)>=0;
+  el.innerHTML='<div class="ps C" style="margin-top:0"><b>我的判讀：</b>本則 '+pg[0]+' / '+pg[1]+' 段已判讀'+(dual?'｜<span class="tag">重複判讀</span>'+(dn?'':'<span class="meta">完成前看不到其他人的判讀</span>'):'')+
+    '<div class="calc" style="margin:6px 0 0">'+(dn?'<span>已完成（'+esc(dn)+'）</span><button class="btn" id="wk-undo">取消完成</button>':'<button class="btn pri" id="wk-done"'+(pg[0]<pg[1]?' title="還有段落未判讀"':'')+'>本則完成</button>')+'</div></div>';
+  var b=$('#wk-done');if(b)b.onclick=function(){api('api/done',{jkey:j.key,done:true}).then(function(d){WK.done[j.key]=d.at;toast('本則已完成');api('api/notes').then(function(n){applyNotes(n);drawDrawer(true);drawWork()})}).catch(function(e){toast(e.message)})};
+  var u=$('#wk-undo');if(u)u.onclick=function(){api('api/done',{jkey:j.key,done:false}).then(function(){delete WK.done[j.key];toast('已取消完成');api('api/notes').then(function(n){applyNotes(n);drawDrawer(true);drawWork()})}).catch(function(e){toast(e.message)})}}
+var wkPage=0;
+function drawWork(){if(!$('#wk-list'))return;var A=(WK.assigned||[]).map(function(k){return JK[k]}).filter(Boolean),f=$('#wk-f').value;
+  var st=function(j){if(WK.done[j.key])return 'done';var p=wkProg(j.id);return p[0]?'doing':'new'},c={done:0,doing:0,new:0};A.forEach(function(j){c[st(j)]++});
+  $('#wk-tiles').innerHTML=[[A.length,'則分配給我'],[c.done,'則已完成'],[c.doing,'則進行中'],[c.new,'則未開始'],[WK.dual.length,'則重複判讀']].map(function(t){return '<div class="tile"><b>'+t[0].toLocaleString()+'</b><span>'+t[1]+'</span></div>'}).join('');
+  var L=A.filter(function(j){var s=st(j);return !f||(f==='done'?s==='done':s!=='done')}).sort(function(a,b){var sa=st(a)==='doing'?0:1,sb=st(b)==='doing'?0:1;return sa-sb||(a.d<b.d?1:a.d>b.d?-1:0)});
+  var tp=Math.max(1,Math.ceil(L.length/PER));wkPage=Math.max(0,Math.min(wkPage,tp-1));
+  $('#wk-n').textContent='共 '+L.length.toLocaleString()+' 則';
+  $('#wk-list').innerHTML=L.slice(wkPage*PER,(wkPage+1)*PER).map(function(j){var p=wkProg(j.id),s=st(j);
+    return '<article class="row"><div class="hd">'+(s==='done'?'<span class="res A">已完成</span>':s==='doing'?'<span class="res M">進行中</span>':'<span class="res Z">未開始</span>')+
+      '<button class="ttl" data-j="'+j.id+'">'+esc(j.t)+'</button><span class="meta">'+esc(j.d)+'｜'+p[0]+' / '+p[1]+' 段'+(WK.dual.indexOf(j.key)>=0?'｜重複判讀':'')+'</span></div></article>'}).join('')||'<p class="meta">沒有符合的判決。</p>';
+  $('#wk-pg').textContent='第 '+(wkPage+1)+' / '+tp+' 頁';$('#wk-prev').disabled=wkPage<=0;$('#wk-next').disabled=wkPage>=tp-1}
+$('#wk-f').onchange=function(){wkPage=0;drawWork()};$('#wk-prev').onclick=function(){wkPage--;drawWork()};$('#wk-next').onclick=function(){wkPage++;drawWork()};
+
+// ---------- 研究管理（管理者）：分配、進度、一致性、裁決 ----------
+var MG={},DIS=[],disPage=0;
+function f3(x){return x==null?'—':(x*100).toFixed(1)+'%'}
+function fk(x){return x==null?'—':x.toFixed(3)}
+function mgLoad(){api('api/manage/state').then(function(d){MG=d;mgDraw()}).catch(function(e){$('#mg-plan').textContent='讀取失敗：'+e.message})}
+function mgDraw(){var d=MG,sel=d.coders&&d.coders.length?d.coders:d.members.filter(function(m){return !m.admin}).map(function(m){return m.email});
+  mbDraw();
+  $('#mg-plan').innerHTML=d.plan?'目前分配：'+d.design_n.toLocaleString()+' 則（'+(d.plan.scope==='all'?'全部判決':'有補強段落的判決')+'），其中 '+d.design_dual.toLocaleString()+' 則兩人判讀（'+d.plan.overlap+'%）；建立於 '+esc(d.plan.at)+(d.plan.updated?'，最近更新 '+esc(d.plan.updated):'')+'。已有 '+d.dual_both+' 則重複判讀兩人都完成、'+d.adj_n+' 段已裁決。':'尚未分配。勾選參與判讀的研究生後按「產生／更新分配」。';
+  $('#mg-coders').innerHTML='<span class="meta">參與判讀：</span>'+d.members.map(function(m){return '<label><input type="checkbox" value="'+esc(m.email)+'"'+(sel.indexOf(m.email)>=0?' checked':'')+'>'+esc(m.name)+'</label>'}).join('');
+  if(d.plan){$('#mg-ov').value=d.plan.overlap;document.querySelector('input[name="mg-sc"][value="'+d.plan.scope+'"]').checked=true}
+  $('#mg-prog').innerHTML=d.progress.length?tbl('判讀進度',['研究生','分配','已完成','完成率','重複判讀分配','重複判讀完成'],d.progress.map(function(x){return [esc(x.name),x.assigned.toLocaleString(),x.done.toLocaleString(),f3(x.assigned?x.done/x.assigned:null),x.dual.toLocaleString(),x.dual_done.toLocaleString()]})):''}
+// 成員與權限：系統擁有者（updaters）才能設定管理者；擁有者不能被移除或降級；不能移除自己
+var mbPend=null;
+function mbRole(m){return m.owner?'系統擁有者':m.admin?'管理者':'研究者'}
+function mbDraw(){var L=MG.members||[];$('#mb-adminw').hidden=!ME.updater;
+  $('#mb-list').innerHTML=tbl('',['姓名','帳號','身分','已分配判決','操作'],L.map(function(m){var e=esc(m.email),acts=['<button class="btn" data-mb="rename" data-e="'+e+'">改姓名</button>'];
+    if(ME.updater&&!m.owner)acts.push(m.admin?'<button class="btn" data-mb="revoke" data-e="'+e+'">取消管理者</button>':'<button class="btn" data-mb="grant" data-e="'+e+'">設為管理者</button>');
+    if(m.email!==ME.email&&!m.owner&&(!m.admin||ME.updater))acts.push('<button class="btn" data-mb="remove" data-e="'+e+'">'+(mbPend===m.email?'確定移除？':'移除')+'</button>');
+    return ['<span data-nm="'+e+'">'+esc(m.name)+'</span>',e,esc(mbRole(m)),(m.assigned||0).toLocaleString(),'<span class="calc" style="margin:0">'+acts.join('')+'</span>']}))}
+function mbPost(body,ok){$('#mb-msg').textContent='處理中…';api('api/manage/member',body).then(function(d){MG=d.state;mbPend=null;mgDraw();$('#mb-msg').textContent=ok;
+    api('api/me').then(function(m){PEOPLE=m.people||PEOPLE})}).catch(function(e){$('#mb-msg').textContent=e.message;mbPend=null;mbDraw()})}
+$('#mb-add').onclick=function(){var e=$('#mb-email').value.trim().toLowerCase(),n=$('#mb-name').value.trim();
+  if(!/^[^\s@]+@[^\s@]+$/.test(e)){$('#mb-msg').textContent='請輸入正確的 email';return}
+  mbPost({action:'add',email:e,name:n||e,admin:ME.updater&&$('#mb-admin').checked},'已新增 '+(n||e));
+  $('#mb-email').value='';$('#mb-name').value='';$('#mb-admin').checked=false};
+document.addEventListener('click',function(ev){var b=ev.target.closest('[data-mb]');if(!b)return;var e=b.dataset.e,a=b.dataset.mb,m=(MG.members||[]).filter(function(x){return x.email===e})[0];if(!m)return;
+  if(a==='rename'){var sp=document.querySelector('[data-nm="'+e.replace(/"/g,'')+'"]');if(!sp||sp.querySelector('input'))return;
+    sp.innerHTML='<input type="text" value="'+esc(m.name)+'" style="width:8em"> <button class="btn" data-mbsave="'+esc(e)+'">儲存</button>';sp.querySelector('input').focus();return}
+  if(a==='remove'){if(mbPend!==e){mbPend=e;mbDraw();setTimeout(function(){if(mbPend===e){mbPend=null;mbDraw()}},5000);return}
+    return mbPost({action:'remove',email:e},'已移除 '+m.name+(m.assigned?'（他的 '+m.assigned+' 則分配仍在，請重新分配）':''))}
+  mbPost({action:a,email:e},(a==='grant'?'已設 ':'已取消 ')+m.name+(a==='grant'?' 為管理者':' 的管理者權限'))});
+document.addEventListener('click',function(ev){var b=ev.target.closest('[data-mbsave]');if(!b)return;var n=b.parentNode.querySelector('input').value.trim();
+  if(!n){$('#mb-msg').textContent='請輸入姓名';return}mbPost({action:'rename',email:b.dataset.mbsave,name:n},'已更新姓名')});
+
+$('#mg-go').onclick=function(){var cs=[].map.call(document.querySelectorAll('#mg-coders input:checked'),function(x){return x.value});
+  var body={coders:cs,overlap:+$('#mg-ov').value,scope:document.querySelector('input[name="mg-sc"]:checked').value,reset:$('#mg-reset').checked};
+  $('#mg-msg').textContent='分配中…';$('#mg-go').disabled=true;
+  api('api/manage/plan',body).then(function(d){MG=d.state;mgDraw();$('#mg-reset').checked=false;$('#mg-msg').textContent='完成，共 '+d.assigned.toLocaleString()+' 筆分配';api('api/notes').then(applyNotes)})
+    .catch(function(e){$('#mg-msg').textContent=e.message}).then(function(){$('#mg-go').disabled=false})};
+$('#mg-rel').onclick=function(){$('#mg-relout').textContent='計算中…';api('api/manage/reliability').then(function(R){
+  $('#mg-relout').innerHTML='<p>比較 <b>'+R.rulings+'</b> 則判決、'+R.stance.n+' 個段落；不一致 '+R.disagree+' 段。新增段落：兩人都標出 '+R.added.both+'、只有一人標出 '+(R.added.a_only+R.added.b_only)+'。</p>'+
+    tbl('',['項目','比較數','一致率',"Cohen's Kappa"],[['<b>判定</b>（肯認／否定／指摘原審未審酌／非補強段落）',R.stance.n,f3(R.stance.agree),fk(R.stance.kappa)]].concat(R.types.map(function(t){return [esc(t.name)+'<span class="sm">有標出 '+t.pos+'</span>',t.n,f3(t.agree),fk(t.kappa)]})))+
+    '<p class="meta">Kappa 一般解讀：0.61～0.80 高度一致，0.81 以上幾近完全一致。某類證據出現很少時，Kappa 不穩定，宜搭配一致率看。</p>'}).catch(function(e){$('#mg-relout').textContent=e.message})};
+function disLoad(){$('#mg-dn').textContent='載入中…';api('api/manage/disagree').then(function(d){DIS=d.items;disPage=0;disDraw()}).catch(function(e){$('#mg-dn').textContent=e.message})}
+function vstr(st,ty){return '<span class="pill '+(st==='Y'||st==='Q'?'Y':st==='N'?'N':'U')+'">'+esc(KN[st]||st)+'</span> '+(ty||'').split('').map(function(c){return '<span class="tag">'+esc(TN[c]||c)+'</span>'}).join('')}
+function disDraw(){var f=$('#mg-df').value,L=DIS.filter(function(x){return !f||!x.adj}),tp=Math.max(1,Math.ceil(L.length/10));disPage=Math.max(0,Math.min(disPage,tp-1));
+  $('#mg-dn').textContent='共 '+L.length+' 段（全部不一致 '+DIS.length+' 段，已裁決 '+DIS.filter(function(x){return x.adj}).length+' 段）';
+  $('#mg-dl').innerHTML=L.slice(disPage*10,disPage*10+10).map(function(x){var i=DIS.indexOf(x);
+    return '<div class="ps C"><div class="hd"><button class="ttl" data-j="'+x.jid+'">'+esc(x.title)+'</button><span class="meta">'+esc(SRCN[x.src]||'')+'</span></div><div>'+hl(x.text)+'</div>'+
+      '<dl class="llm">'+(x.model?'<dt>模型</dt><dd>'+vstr(x.model.stance,x.model.types)+'</dd>':'')+x.coders.map(function(c,k){return '<dt>'+esc(c.name)+'</dt><dd>'+vstr(c.stance,c.types)+(c.note?'<span class="meta">　'+esc(c.note)+'</span>':'')+' <button class="btn" data-adj="'+i+'" data-pick="'+k+'">採用</button></dd>'}).join('')+
+      (x.adj?'<dt>裁決</dt><dd>'+vstr(x.adj.stance,x.adj.types)+(x.adj.note?'<span class="meta">　'+esc(x.adj.note)+'</span>':'')+' <button class="btn" data-adj="'+i+'" data-pick="clear">取消裁決</button></dd>':'')+'</dl>'+
+      '<div class="calc"><button class="btn" data-adj="'+i+'" data-pick="X">判為非補強段落</button><button class="btn" data-adj="'+i+'" data-pick="edit">自訂</button></div><div id="adj-ed-'+i+'"></div></div>'}).join('')||'<p class="meta">沒有不一致的段落。</p>';
+  $('#mg-dpg').textContent='第 '+(disPage+1)+' / '+tp+' 頁';$('#mg-dprev').disabled=disPage<=0;$('#mg-dnext').disabled=disPage>=tp-1}
+var SRCN={m:'模型通讀',s:'最高法院全文判讀',u:'研究者新增'};
+function adjSave(i,body){var x=DIS[i];body.seg=x.seg;api('api/manage/adj',body).then(function(){x.adj=body.clear?null:{stance:body.stance,types:body.types||'',note:body.note||''};disDraw();toast(body.clear?'已取消裁決':'已裁決')}).catch(function(e){toast(e.message)})}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-adj]');if(!b)return;var i=+b.dataset.adj,x=DIS[i],p=b.dataset.pick;
+  if(p==='clear')return adjSave(i,{clear:true});if(p==='X')return adjSave(i,{stance:'X',types:''});
+  if(p==='edit'){var v=x.adj||x.coders[0]||{stance:'Y',types:''};$('#adj-ed-'+i).innerHTML='<div class="ed"><div class="rv" style="margin:0">'+['Y','N','Q','X'].map(function(k){return '<label><input type="radio" name="aj'+i+'" value="'+k+'"'+(v.stance===k?' checked':'')+'>'+KN[k]+'</label>'}).join('')+'</div>'+
+    '<div class="ty">'+Object.keys(TN).map(function(k){return '<label><input type="checkbox" value="'+k+'"'+((v.types||'').indexOf(k)>=0?' checked':'')+'>'+esc(TN[k])+'</label>'}).join('')+'</div><textarea placeholder="裁決備註">'+esc((x.adj||{}).note||'')+'</textarea>'+
+    '<div class="rv" style="margin:0"><button class="btn pri" data-adjsave="'+i+'">儲存裁決</button></div></div>';return}
+  var c=x.coders[+p];adjSave(i,{stance:c.stance,types:c.types})});
+document.addEventListener('click',function(e){var b=e.target.closest('[data-adjsave]');if(!b)return;var i=+b.dataset.adjsave,ed=b.closest('.ed'),k=ed.querySelector('input[type=radio]:checked');
+  if(!k){toast('請選擇判定');return}adjSave(i,{stance:k.value,types:[].map.call(ed.querySelectorAll('.ty input:checked'),function(x){return x.value}).join(''),note:ed.querySelector('textarea').value.trim()})});
+$('#mg-dis').onclick=disLoad;$('#mg-df').onchange=function(){disPage=0;disDraw()};$('#mg-dprev').onclick=function(){disPage--;disDraw()};$('#mg-dnext').onclick=function(){disPage++;disDraw()};
+
+// ---------- 判決筆記分頁 ----------
+function drawNotes(){var q=nrm($('#n-q').value),w=$('#n-w').value,out=[];
+  Object.keys(JN).forEach(function(k){Object.keys(JN[k]).forEach(function(e){var n=JN[k][e];if(w&&e!==w)return;if(q&&nrm(k).indexOf(q)<0&&n.body.indexOf(q)<0)return;out.push(n)})});
+  out.sort(function(a,b){return a.at<b.at?1:-1});
+  $('#n-count').textContent='共 '+out.length+' 則筆記';
+  $('#n-list').innerHTML=out.map(function(n){var j=JK[n.jkey];return '<div class="note-card"><div class="hd">'+(j?'<button class="ttl" data-j="'+j.id+'">'+esc(j.t)+'</button>':esc(n.jkey))+'<span class="meta">'+esc(PEOPLE[n.email]||n.email)+'｜'+esc(n.at)+'</span></div><pre>'+esc(n.body)+'</pre></div>'}).join('')||'<p class="meta">還沒有判決筆記。打開任一則判決即可寫筆記。</p>'}
+$('#n-q').oninput=drawNotes;$('#n-w').onchange=drawNotes;
+
+// ---------- 判決抽屜 ----------
+var TEXT={};
+function open(jid,seg){var j=J[jid];if(!j)return;openJ=jid;edit=null;
+  $('#dt').textContent=j.t;$('#dm').textContent=j.d+'｜'+j.a+'｜主文：'+j.z;
+  $('#da').innerHTML='<a class="btn" href="'+esc(j.u)+'" target="_blank" rel="noopener">司法院全文</a>'+(j.p?'<span class="meta">PDF：'+esc(j.p)+'</span>':'');
+  var my=(JN[j.key]||{})[ME.email];$('#jn').value=my?my.body:'';$('#jn-at').textContent=my?'上次儲存 '+my.at:'';
+  $('#ov').classList.add('on');$('#db').scrollTop=0;drawMeta(jid);drawDrawer();
+  if(TEXT[jid]!=null){drawFt();if(seg)jump(seg);return}
+  $('#ft').textContent='全文載入中…';$('#dc').innerHTML='';
+  api('api/text?id='+jid).then(function(d){TEXT[jid]=d.body||'';XT[jid]={cr:d.cr||[],ad:d.ad||[]};if(openJ===jid){drawFt();if(seg)jump(seg)}}).catch(function(){$('#ft').textContent='全文載入失敗，請改用上方的司法院連結。'})}
+// 判決抽屜上方：全文標註（結果、類型、無罪理由）與本案其他審級
+function chainOf(jid){var seen={},q=[jid];seen[jid]=1;while(q.length&&q.length<60){var x=q.shift();(PAR[x]||[]).concat(CHI[x]||[]).forEach(function(y){if(!seen[y]){seen[y]=1;q.push(y)}})}
+  return Object.keys(seen).map(Number).sort(function(a,b){return (J[a].d<J[b].d?-1:J[a].d>J[b].d?1:0)||(LVR[J[a].v]||0)-(LVR[J[b].v]||0)})}
+function resPill(r){return r?'<span class="res '+r+'">'+esc(RES[r]||r)+'</span>':''}
+function drawMeta(jid){var m=JM[jid];if(!m){$('#dk').innerHTML='';return}
+  var t=[VIC[m.vic],REL[m.rel]].concat(m.cir.split('').map(function(c){return CIR[c]})).filter(Boolean);
+  var h='<div class="rv" style="margin-top:0">'+resPill(m.res)+(CHG[m.chg]?'<span class="meta">'+esc(CHG[m.chg])+'</span>':'')+t.map(function(x){return '<span class="tag">'+esc(x)+'</span>'}).join('')+'</div>';
+  if(m.why||m.miss)h+='<dl class="llm"><dt>'+(m.res==='R'?'發回理由':'無罪理由')+'</dt><dd>'+esc(m.why||'（未記載）')+'</dd>'+(m.miss?'<dt>欠缺或被否定</dt><dd>'+m.miss.split('').map(function(c){return '<span class="tag">'+esc(TN[c]||c)+'</span>'}).join('')+'</dd>':'')+'</dl>';
+  var ch=chainOf(jid);
+  if(ch.length>1)h+='<h3>本案其他審級（'+ch.length+' 則）</h3><div class="chain">'+ch.map(function(x){var j=J[x],mm=JM[x]||{};
+    return '<div'+(x===jid?' class="now"':'')+'><span class="meta">'+esc(j.d)+'</span>'+resPill(mm.res)+(x===jid?'<span>'+esc(j.t)+'（本則）</span>':'<button class="ttl" data-j="'+x+'">'+esc(j.t)+'</button>')+'</div>'}).join('')+'</div>';
+  $('#dk').innerHTML=h}
+function drawDrawer(keepScroll){var st=$('#db').scrollTop,j=J[openJ],rs=(BYJ[openJ]||[]).slice().sort(function(a,b){return a.st-b.st});
+  drawWorkBar(j);
+  $('#jn-others').innerHTML=Object.keys(JN[j.key]||{}).filter(function(e){return e!==ME.email}).map(function(e){var n=JN[j.key][e];return '<div class="note-card"><span class="meta">'+esc(PEOPLE[e]||e)+'｜'+esc(n.at)+'</span><pre>'+esc(n.body)+'</pre></div>'}).join('');
+  $('#dp').innerHTML=rs.map(function(r){var kk=ek(r);return '<div class="ps '+kk+'"><span class="pill '+kk+'">'+lab(r)+'</span> '+et(r).split('').map(function(c){return '<span class="tag">'+esc(TN[c]||c)+'</span>'}).join('')+' <button class="jmp" data-jump="'+esc(r.seg)+'">在全文中定位</button>'+
+    (r.e?'<div class="meta">證據：'+esc(r.e)+(r.r?'｜理由：'+esc(r.r):'')+'</div>':'')+'<div>'+hl(r.x)+'</div>'+rvbar(r)+'</div>'}).join('')||'<p class="meta">分析未在本判決找到補強證據段落。</p>';
+  if(TEXT[openJ]!=null)drawFt();if(keepScroll)$('#db').scrollTop=st}
+// 全文：補強段落（mark）、憑信性（.xc）、證據能力（.xa）三種區間可重疊；切成最小片段後逐段套上標記，各區間的 id 放在第一個片段
+var BRK=/。(?=[一二三四五六七八九十]{1,3}、|[㈠-㈩]|[⒈-⒛]|（[一二三四五六七八九十]{1,2}）|主文|理由|事實及理由|犯罪事實)/g;
+function drawFt(){var b=TEXT[openJ]||'',rs=(BYJ[openJ]||[]).slice().sort(function(a,b){return a.st-b.st}),X=XT[openJ]||{cr:[],ad:[]},iv=[],p=0,pts={},br={},m;
+  rs.forEach(function(r){if(r.st<p)return;iv.push({s:r.st,e:r.st+r.l,k:'m',id:'m-'+r.seg.replace(/[^\w-]/g,'_'),c:r.src==='u'?'U':''});p=r.st+r.l});
+  X.cr.forEach(function(x,i){iv.push({s:x[0],e:x[0]+x[1],k:'c',id:'xc-'+i})});X.ad.forEach(function(x,i){iv.push({s:x[0],e:x[0]+x[1],k:'a',id:'xa-'+i})});
+  BRK.lastIndex=0;while((m=BRK.exec(b)))br[m.index+1]=1;
+  pts[0]=1;pts[b.length]=1;iv.forEach(function(v){pts[v.s]=1;pts[v.e]=1});Object.keys(br).forEach(function(k){pts[k]=1});
+  var P=Object.keys(pts).map(Number).filter(function(x){return x>=0&&x<=b.length}).sort(function(a,c){return a-c}),out=[],started={};
+  for(var i=0;i+1<P.length;i++){var a=P[i],e=P[i+1],t=esc(b.slice(a,e));if(!t)continue;
+    iv.forEach(function(v){if(v.s<=a&&v.e>=e){var id=started[v.id]?'':' id="'+v.id+'"';started[v.id]=1;
+      t=v.k==='m'?'<mark class="'+v.c+'"'+id+'>'+t+'</mark>':'<span class="'+(v.k==='c'?'xc':'xa')+'"'+id+'>'+t+'</span>'}});
+    out.push(t+(br[e]?'\n':''))}
+  $('#ft').innerHTML=out.join('');
+  var ex=function(x){var t=b.slice(x[0],x[0]+x[1]);return esc(t.length>260?t.slice(0,250)+'…':t)};
+  $('#dc').innerHTML=X.cr.map(function(x,i){return '<div class="ps C"><span class="pill '+(x[3]==='+'?'Y':'N')+'">憑信性'+(x[3]==='+'?'提高':'降低')+'</span> '+esc(CRN[x[2]]||x[2])+' <button class="jmp" data-goto="xc-'+i+'">在全文中定位</button><div>'+ex(x)+'</div></div>'}).join('')+
+    X.ad.map(function(x,i){return '<div class="ps D"><span class="pill '+(x[3]==='Y'?'Y':'N')+'">'+(x[3]==='Y'?'有證據能力':'無證據能力')+'</span> '+esc(ADN[x[2]]||x[2])+' <button class="jmp" data-goto="xa-'+i+'">在全文中定位</button><div>'+ex(x)+'</div></div>'}).join('')||'<p class="meta">本判決沒有標註到指述憑信性或證據能力的判斷。</p>'}
+function jump(seg){goto('m-'+seg.replace(/[^\w-]/g,'_'))}
+function goto(id){var m=document.getElementById(id);if(!m)return;document.querySelectorAll('#ft .cur').forEach(function(x){x.classList.remove('cur')});m.classList.add('cur');m.scrollIntoView({block:'center'})}
+function close(){$('#ov').classList.remove('on');openJ=null;$('#selbox').style.display='none'}
+$('#dx').onclick=close;$('#ov').onclick=function(e){if(e.target===$('#ov'))close()};
+document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+$('#jn-save').onclick=function(){var j=J[openJ],body=$('#jn').value;api('api/jnote',{jkey:j.key,body:body}).then(function(d){
+  if(body.trim())(JN[j.key]=JN[j.key]||{})[ME.email]={jkey:j.key,email:ME.email,body:body,at:d.at};else if(JN[j.key])delete JN[j.key][ME.email];
+  $('#jn-at').textContent='已儲存 '+d.at;toast('筆記已儲存')}).catch(function(e){toast('儲存失敗：'+e.message)})};
+
+// ---------- 選取全文新增段落 ----------
+var pendingSel=null;
+function selInfo(){var s=window.getSelection();if(!s||s.isCollapsed||!$('#ft').contains(s.anchorNode)||!$('#ft').contains(s.focusNode))return null;
+  var t=s.toString().replace(/\n/g,'');if(t.length<6)return null;var b=TEXT[openJ]||'',i=b.indexOf(t);if(i<0)return null;return{st:i,len:t.length,text:t}}
+function selCheck(){setTimeout(function(){if(openJ==null)return;var i=selInfo();if(i){pendingSel=i;$('#selbox').style.display='block'}},10)}
+document.addEventListener('mouseup',selCheck);document.addEventListener('touchend',selCheck);
+$('#sel-x').onclick=function(){pendingSel=null;$('#selbox').style.display='none'};
+$('#sel-add').onclick=function(){if(!pendingSel)return;var j=J[openJ],k=document.querySelector('input[name="sk"]:checked').value,p=pendingSel;
+  api('api/add',{jkey:j.key,st:p.st,len:p.len,text:p.text.slice(0,3000)}).then(function(d){
+    var r={seg:d.seg,j:j.id,st:p.st,l:p.len,k:'U',o:'-',t:'',e:'',r:'',x:p.text,src:'u',by:ME.email};ADDED.push(r);(BYJ[j.id]=BYJ[j.id]||[]).push(r);
+    $('#selbox').style.display='none';window.getSelection().removeAllRanges();save(r,{status:'ok',stance:k});edit=r.seg;drawDrawer(true);toast('已新增，請勾選證據類型後儲存')}).catch(function(e){toast('新增失敗：'+e.message)})};
+
+// ---------- 點擊 ----------
+document.addEventListener('click',function(e){
+  var a=e.target.closest('[data-act]');
+  if(a){var r=rowBySeg(a.dataset.seg),act=a.dataset.act;
+    if(act==='cancel'){edit=null;draw();if(openJ!=null)drawDrawer(true);return}
+    if(!r)return;
+    if(act==='edit'){edit=edit===r.seg?null:r.seg;draw();if(openJ!=null)drawDrawer(true)}
+    else if(act==='save'){var ed=a.closest('.ed'),k=ed.querySelector('input[name="ek"]:checked');edit=null;
+      save(r,{stance:k?k.value:'',types:[].map.call(ed.querySelectorAll('.ty input:checked'),function(x){return x.value}).join(''),note:ed.querySelector('textarea').value.trim()})}
+    else if(act==='del'){if(!window.confirm||true){api('api/remove',{seg:r.seg}).then(function(){ADDED=ADDED.filter(function(x){return x.seg!==r.seg});BYJ[r.j]=(BYJ[r.j]||[]).filter(function(x){return x.seg!==r.seg});filter(true);if(openJ!=null)drawDrawer(true);toast('已刪除')}).catch(function(e){toast(e.message)})}}
+    else save(r,{status:mine(r).status===act?'':act});
+    return}
+  if(e.target.closest('.ed'))return;
+  var g=e.target.closest('[data-goto]');if(g){goto(g.dataset.goto);return}
+  var al=e.target.closest('[data-al]');if(al){showList(al.dataset.al);return}
+  var t=e.target.closest('[data-cat],[data-k],.ttl,[data-jump]');if(!t)return;
+  if(t.dataset.jump)jump(t.dataset.jump);
+  else if(t.dataset.cat)gocat(t.dataset.cat,t.dataset.kind);
+  else if(t.dataset.k){var j=null;for(var i=0;i<JL.length;i++){if(nrm(JL[i].t).indexOf(t.dataset.k)===0){j=JL[i];break}}if(j)open(j.id)}
+  else if(t.classList.contains('ttl'))open(+t.dataset.j,t.dataset.seg)});
+})();
+</script>
+</body>
+</html>
