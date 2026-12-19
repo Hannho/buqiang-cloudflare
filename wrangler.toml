@@ -6,7 +6,7 @@ workers_dev = false          # 不開 *.workers.dev 網址，只用自訂網域�
 preview_urls = false
 
 # 自訂網域（README 第六步）：把下一行開頭的 # 拿掉，並改成你們要用的網址
-# routes = [ { pattern = "buqiang.idozone.com.tw", custom_domain = true } ]
+routes = [ { pattern = "buqiang.lawsuit.com.tw", custom_domain = true } ]
 
 [assets]
 directory = "./public"
@@ -16,15 +16,15 @@ run_worker_first = true      # 每個請求都先經過 Worker 驗證身分，�
 [[d1_databases]]
 binding = "DB"
 database_name = "buqiang"
-database_id = "00000000-0000-0000-0000-000000000000"   # ← 改成 wrangler d1 create 顯示的 database_id
+database_id = "4d66d929-10a5-4680-9682-c0dbf431addd"
 migrations_dir = "migrations"
 
 [vars]
 # 系統擁有者（逗號分隔）：一律是管理者，可設定或取消其他管理者
 OWNERS = "albert.hsiao@idozone.com.tw"
 # Cloudflare Access：團隊網域與應用程式的 AUD（見 README 第四步）
-ACCESS_TEAM_DOMAIN = "https://請改成你的團隊名稱.cloudflareaccess.com"
-ACCESS_AUD = "請貼上 Access 應用程式的 Application Audience (AUD) Tag"
+ACCESS_TEAM_DOMAIN = "https://idozone.cloudflareaccess.com"
+ACCESS_AUD = "07e25d35741c19ce48d142d7a9841d55bb6414f198a2ad0c0fe1d843af317f9b"
 
 [limits]
 cpu_ms = 120000              # 匯出研究資料、判決全文需要較長的 CPU 時間（付費方案）
